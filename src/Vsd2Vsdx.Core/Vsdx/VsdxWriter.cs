@@ -47,7 +47,7 @@ public sealed class VsdxWriter
         {
             var images = new List<ImagePart>();
             pageImages.Add(images);
-            WriteEntry(zip, $"visio/pages/page{i + 1}.xml", w => WritePage(w, diagram.Pages[i], images));
+            WriteEntry(zip, $"visio/pages/page{i + 1}.xml", w => WritePage(w, diagram.Pages[i], i + 1, images));
         }
 
         WriteEntry(zip, "[Content_Types].xml", w => WriteContentTypes(w, diagram, pageImages));
@@ -346,7 +346,7 @@ public sealed class VsdxWriter
         w.WriteEndElement();
     }
 
-    private static void WritePage(XmlWriter w, Page page, List<ImagePart> images)
+    private static void WritePage(XmlWriter w, Page page, int pageNumber, List<ImagePart> images)
     {
         w.WriteStartElement("PageContents", MainNs);
         w.WriteAttributeString("xmlns", "r", null, OfficeRelBase);
@@ -355,7 +355,7 @@ public sealed class VsdxWriter
         var nextId = 1;
         w.WriteStartElement("Shapes", MainNs);
         foreach (var shape in page.Shapes)
-            WriteShape(w, shape, page, ref nextId, images);
+            WriteShape(w, shape, page, pageNumber, ref nextId, images);
         w.WriteEndElement();
 
         w.WriteEndElement();
@@ -363,7 +363,7 @@ public sealed class VsdxWriter
 
     // ---------------- shapes ----------------
 
-    private static void WriteShape(XmlWriter w, Shape shape, Page page, ref int nextId, List<ImagePart> images)
+    private static void WriteShape(XmlWriter w, Shape shape, Page page, int pageNumber, ref int nextId, List<ImagePart> images)
     {
         var id = nextId++;
         w.WriteStartElement("Shape", MainNs);
@@ -405,7 +405,7 @@ public sealed class VsdxWriter
         {
             var ext = (shape.ImageExtension ?? "png").TrimStart('.').ToLowerInvariant();
             var relId = "rId" + (images.Count + 1).ToString(CultureInfo.InvariantCulture);
-            images.Add(new ImagePart(relId, $"image{images.Count + 1}.{ext}", shape.ImageData, ext));
+            images.Add(new ImagePart(relId, $"image{pageNumber}_{images.Count + 1}.{ext}", shape.ImageData, ext));
 
             // Fill the shape's own bounds with the image.
             Cell(w, "ImgOffsetX", 0);
@@ -431,7 +431,7 @@ public sealed class VsdxWriter
         {
             w.WriteStartElement("Shapes", MainNs);
             foreach (var child in shape.Children)
-                WriteShape(w, child, page, ref nextId, images);
+                WriteShape(w, child, page, pageNumber, ref nextId, images);
             w.WriteEndElement();
         }
 

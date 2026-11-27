@@ -24,6 +24,7 @@ public enum ConversionStatus
     Succeeded,
     Failed,
     Skipped,
+    SucceededWithWarnings,
 }
 
 /// <summary>Why a conversion failed. Lets the UI/CLI/report group failures meaningfully.</summary>
@@ -40,6 +41,7 @@ public enum ConversionErrorKind
     ProviderUnavailable,
     Cancelled,
     Unknown,
+    InvalidTarget,
 }
 
 public sealed record ConversionOptions
@@ -52,6 +54,8 @@ public sealed record ConversionRequest(string SourcePath, string TargetPath, Con
 
 public sealed record ConversionResult
 {
+    public const string UnverifiedFidelityWarning = "Independent verification of conversion fidelity and Visio compatibility is not recorded.";
+
     public required string SourcePath { get; init; }
     public string? TargetPath { get; init; }
     public required ConversionStatus Status { get; init; }

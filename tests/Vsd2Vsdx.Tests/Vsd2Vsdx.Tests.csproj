@@ -25,6 +25,12 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Vsd2Vsdx.Core\Vsd2Vsdx.Core.csproj" />
     <ProjectReference Include="..\..\src\Vsd2Vsdx.Providers.LibreOffice\Vsd2Vsdx.Providers.LibreOffice.csproj" />
+    <ProjectReference Include="..\..\src\Vsd2Vsdx.Hosting\Vsd2Vsdx.Hosting.csproj" />
+    <ProjectReference Include="..\..\src\Vsd2Vsdx.Cli\Vsd2Vsdx.Cli.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Data\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

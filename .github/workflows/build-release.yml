@@ -1,0 +1,358 @@
+name: Build, test, and package
+
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "v*"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-24.04
+          - windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Install LibreOffice integration-test dependency
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y libreoffice-draw
+
+      - name: Run tests
+        run: dotnet test Vsd2Vsdx.sln --configuration Release --verbosity minimal
+
+  version:
+    name: Determine artifact version
+    runs-on: ubuntu-latest
+    outputs:
+      value: ${{ steps.version.outputs.value }}
+      channel: ${{ steps.version.outputs.channel }}
+    steps:
+      - name: Check out source and stable tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Test release version calculation
+        run: python3 -B -m unittest discover -s scripts -p 'test_release_version.py'
+
+      - name: Calculate version from stable tags
+        id: version
+        shell: bash
+        run: |
+          python3 scripts/release_version.py | tee -a "$GITHUB_OUTPUT"
+
+  packages:
+    name: Package (${{ matrix.rid }})
+    needs:
+      - tests
+      - version
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            rid: linux-x64
+            executable: vsd2vsdx
+          - os: ubuntu-24.04
+            rid: linux-arm64
+            executable: vsd2vsdx
+          - os: windows-latest
+            rid: win-x64
+            executable: vsd2vsdx.exe
+          - os: windows-latest
+            rid: win-arm64
+            executable: vsd2vsdx.exe
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish self-contained executable
+        env:
+          APP_VERSION: ${{ needs.version.outputs.value }}
+        run: >-
+          dotnet publish src/Vsd2Vsdx.Cli/Vsd2Vsdx.Cli.csproj
+          --configuration Release
+          --runtime ${{ matrix.rid }}
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:Version="$env:APP_VERSION"
+          --output publish
+        if: runner.os == 'Windows'
+        shell: pwsh
+
+      - name: Publish self-contained executable
+        env:
+          APP_VERSION: ${{ needs.version.outputs.value }}
+        run: >-
+          dotnet publish src/Vsd2Vsdx.Cli/Vsd2Vsdx.Cli.csproj
+          --configuration Release
+          --runtime ${{ matrix.rid }}
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:Version="$APP_VERSION"
+          --output publish
+        if: runner.os == 'Linux'
+        shell: bash
+
+      - name: Create ZIP (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          RID: ${{ matrix.rid }}
+          APP_VERSION: ${{ needs.version.outputs.value }}
+        run: |
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          $executable = Join-Path $PWD "publish\${{ matrix.executable }}"
+          if (-not (Test-Path $executable)) {
+            throw "Published executable not found: $executable"
+          }
+          $archive = Join-Path $PWD "artifacts\vsd2vsdx-$env:APP_VERSION-$env:RID.zip"
+          Compress-Archive -LiteralPath $executable -DestinationPath $archive -CompressionLevel Optimal
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead($archive)
+          try {
+            if ($zip.Entries.Count -ne 1) {
+              throw "Expected exactly one executable in the ZIP."
+            }
+          }
+          finally {
+            $zip.Dispose()
+          }
+
+      - name: Create ZIP (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          RID: ${{ matrix.rid }}
+          APP_VERSION: ${{ needs.version.outputs.value }}
+          EXECUTABLE: ${{ matrix.executable }}
+        run: |
+          test -f "publish/$EXECUTABLE"
+          chmod +x "publish/$EXECUTABLE"
+          mkdir -p artifacts
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile
+
+          source = Path("publish") / os.environ["EXECUTABLE"]
+          archive = Path("artifacts") / f"vsd2vsdx-{os.environ['APP_VERSION']}-{os.environ['RID']}.zip"
+          with ZipFile(archive, "w", compression=ZIP_DEFLATED) as zipped:
+              zipped.write(source, arcname=source.name)
+          with ZipFile(archive) as zipped:
+              assert zipped.namelist() == [source.name], "ZIP must contain only the executable"
+          PY
+
+      - name: Upload executable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: vsd2vsdx-${{ needs.version.outputs.value }}-${{ matrix.rid }}
+          path: artifacts/*.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  build-status:
+    name: Build status
+    if: always()
+    needs:
+      - tests
+      - version
+      - packages
+      - stable-tag-check
+      - stable-release
+      - nightly-release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summarize required checks
+        shell: bash
+        env:
+          TEST_RESULT: ${{ needs.tests.result }}
+          VERSION_RESULT: ${{ needs.version.result }}
+          PACKAGE_RESULT: ${{ needs.packages.result }}
+          STABLE_TAG_RESULT: ${{ needs.stable-tag-check.result }}
+          STABLE_VALID: ${{ needs.stable-tag-check.outputs.stable }}
+          STABLE_RELEASE_RESULT: ${{ needs.stable-release.result }}
+          NIGHTLY_RELEASE_RESULT: ${{ needs.nightly-release.result }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          {
+            echo "## Build and release status"
+            echo
+            echo "| Check | Result |"
+            echo "| --- | --- |"
+            echo "| Tests (Linux and Windows) | \`$TEST_RESULT\` |"
+            echo "| Version calculation | \`$VERSION_RESULT\` |"
+            echo "| Runtime packages | \`$PACKAGE_RESULT\` |"
+            echo "| Stable-tag validation | \`$STABLE_TAG_RESULT\` (stable=$STABLE_VALID) |"
+            echo "| Stable release | \`$STABLE_RELEASE_RESULT\` |"
+            echo "| Nightly pre-release | \`$NIGHTLY_RELEASE_RESULT\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$TEST_RESULT" != "success" || "$VERSION_RESULT" != "success" || "$PACKAGE_RESULT" != "success" ]]; then
+            echo "Build failed: tests, version calculation, or package generation did not succeed."
+            exit 1
+          fi
+
+          if [[ "$EVENT_NAME" == "push" && "$REF" == "refs/heads/main" && "$NIGHTLY_RELEASE_RESULT" != "success" ]]; then
+            echo "Nightly publication failed or was blocked."
+            exit 1
+          fi
+          if [[ "$REF" == refs/tags/v* && "$STABLE_VALID" == "true" && "$STABLE_RELEASE_RESULT" != "success" ]]; then
+            echo "Stable publication failed or was blocked."
+            exit 1
+          fi
+          echo "Build succeeded: tests passed and all runtime ZIPs were uploaded."
+
+  stable-tag-check:
+    name: Validate stable tag
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs:
+      - packages
+      - version
+    runs-on: ubuntu-latest
+    outputs:
+      stable: ${{ steps.validate.outputs.stable }}
+    steps:
+      - name: Accept stable CalVer tags only
+        id: validate
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_NAME" =~ ^v[0-9]{4}\.(1[0-2]|[1-9])\.[1-9][0-9]*$ ]]; then
+            echo "stable=true" >> "$GITHUB_OUTPUT"
+            echo "Stable release tag accepted: $GITHUB_REF_NAME"
+          else
+            echo "stable=false" >> "$GITHUB_OUTPUT"
+            echo "Not a stable vYYYY.M.PATCH tag; no stable Release or latest marker will be created."
+          fi
+
+  stable-release:
+    name: Publish stable GitHub Release
+    if: needs.stable-tag-check.outputs.stable == 'true' && needs.version.outputs.channel == 'stable'
+    needs:
+      - packages
+      - stable-tag-check
+      - version
+    runs-on: ubuntu-latest
+    concurrency:
+      group: ${{ github.repository }}-release
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Check out source for release preflight
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Require a project license before distribution
+        shell: bash
+        run: |
+          if [[ ! -s LICENSE ]]; then
+            echo "::error::Release blocked: add the approved project LICENSE and complete the required rights review before distributing binaries."
+            exit 1
+          fi
+
+      - name: Download runtime ZIPs from this tag build
+        uses: actions/download-artifact@v4
+        with:
+          pattern: vsd2vsdx-*
+          path: dist
+          merge-multiple: true
+
+      - name: Create stable release and mark it as latest
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ github.token }}
+          tag_name: ${{ github.ref_name }}
+          name: VSD2VSDX ${{ github.ref_name }}
+          generate_release_notes: true
+          make_latest: true
+          fail_on_unmatched_files: true
+          files: dist/*.zip
+
+  nightly-release:
+    name: Publish main Nightly GitHub Pre-Release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version.outputs.channel == 'nightly'
+    needs:
+      - packages
+      - version
+    runs-on: ubuntu-latest
+    concurrency:
+      group: ${{ github.repository }}-release
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Check out source for release preflight
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Require a project license before distribution
+        shell: bash
+        run: |
+          if [[ ! -s LICENSE ]]; then
+            echo "::error::Nightly publication blocked: add the approved project LICENSE and complete the required rights review before distributing binaries."
+            exit 1
+          fi
+
+      - name: Download runtime ZIPs from this main build
+        uses: actions/download-artifact@v4
+        with:
+          pattern: vsd2vsdx-*
+          path: dist
+          merge-multiple: true
+
+      - name: Create nightly pre-release without changing Latest
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ github.token }}
+          tag_name: v${{ needs.version.outputs.value }}
+          target_commitish: ${{ github.sha }}
+          name: VSD2VSDX ${{ needs.version.outputs.value }} (Nightly)
+          prerelease: true
+          make_latest: false
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: dist/*.zip

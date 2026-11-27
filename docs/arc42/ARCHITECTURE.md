@@ -1,0 +1,55 @@
+---
+title: "Architektureinstieg"
+schema_version: "1.0"
+version: "0.1.0"
+last_updated: "2026-11-27T19:05:37Z"
+tier: 2
+ai_usage: "selective"
+status: "draft"
+---
+
+# Architektureinstieg
+
+## Ziel und Qualitätsanforderungen
+
+Das CLI liest ältere Visio-`VSD`-Zeichnungen und schreibt ein `VSDX`-Paket.
+Priorität haben Quelldateischutz, nachvollziehbare Verluste und unabhängige
+Kompatibilitätsnachweise. Aktuell sind Visio-Öffnung und verlustfreie
+Übertragung nicht nachgewiesen.
+
+## Systemkontext und Bausteine
+
+1. `Vsd2Vsdx.Cli` parst Einzeldatei- oder Ordnerbefehle und erzeugt Berichte.
+2. `Vsd2Vsdx.Hosting` erstellt Provider und Logging; `IConversionProvider`
+   abstrahiert den Konvertierungspfad.
+3. Der LibreOffice-Provider startet den externen `soffice`-Prozess und
+   importiert VSD nach ODG.
+4. `OdgReader` liest die ODG-Struktur in ein internes Diagrammmodell;
+   `VsdxWriter` schreibt daraus ein Office-Open-XML-ZIP.
+5. Optionale Plugins können Provider implementieren. Sie laufen im selben
+   Prozess wie das CLI und bilden keine Sandbox.
+
+LibreOffice, Betriebssystembibliotheken und optionale Plugins liegen außerhalb
+des Anwendungsprozesses bzw. Distributionspakets. Es gibt keine Datenbank oder
+Netzwerkdienstkomponente.
+
+## Laufzeit und Verteilung
+
+GitHub Actions testet auf Windows und Linux x64; Linux-CI installiert
+LibreOffice für Integrationstests. Self-contained Single-File-Pakete werden
+für `win-x64`, `linux-x64`, `win-arm64` und `linux-arm64` erzeugt. ARM64 ist
+Cross-Publish, nicht nativ validiert. LibreOffice wird nicht gebündelt.
+
+## Risiken und offene Nachweise
+
+- Die Import-/Writer-Kette kann Visio-Semantik vereinfachen oder verlieren.
+- Eine ZIP-lesbare VSDX-Ausgabe belegt nicht, dass Visio sie korrekt öffnet.
+- Plugins sind ausführbarer Code ohne Prozessisolation.
+- .NET 8 hat das Supportende erreicht.
+- Projektlizenz, Drittanbieterpflichten und Rechte zur Weitergabe sind offen.
+- Reale Anwenderdateien, repräsentativer Referenzkorpus und unabhängige
+  Microsoft-Visio-Tests fehlen.
+
+Weitere Details und messbare Kriterien stehen in
+[QUALITY_CRITERIA.md](../../QUALITY_CRITERIA.md) und
+[REPORT.md](../../REPORT.md).

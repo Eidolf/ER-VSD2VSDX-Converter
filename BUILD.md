@@ -1,0 +1,100 @@
+---
+title: "Build und CI"
+schema_version: "1.0"
+version: "0.1.0"
+last_updated: "2026-11-27T19:05:37Z"
+tier: 2
+ai_usage: "selective"
+status: "draft"
+---
+
+# Build und CI
+
+## Voraussetzungen für lokale Builds
+
+- .NET 8 SDK (das Projektziel ist aktuell `net8.0`).
+- Für LibreOffice-Integrationstests muss `soffice` installiert und über `PATH`
+  auffindbar sein. Ohne LibreOffice werden diese Tests übersprungen.
+- Die Testfixtures unter `tests/Vsd2Vsdx.Tests/Data/` müssen im Checkout
+  vorhanden sein. Ihre Herkunft und Lizenz stehen in der dortigen README.
+
+## Lokal testen und bauen
+
+```sh
+dotnet restore Vsd2Vsdx.sln
+dotnet test Vsd2Vsdx.sln --configuration Release --verbosity minimal
+dotnet publish src/Vsd2Vsdx.Cli/Vsd2Vsdx.Cli.csproj \
+  --configuration Release --runtime linux-x64 --self-contained true \
+  -p:PublishSingleFile=true \
+  -p:IncludeNativeLibrariesForSelfExtract=true \
+  --output publish/linux-x64
+```
+
+Für Windows x64, Windows ARM64 und Linux ARM64 den Runtime Identifier (`--runtime`)
+auf `win-x64`, `win-arm64` beziehungsweise `linux-arm64` setzen. Die Workflow-
+ZIPs enthalten ausschließlich die jeweilige ausführbare Datei; Debugsymbole
+und Buildausgaben werden nicht in das ZIP aufgenommen.
+
+## GitHub Actions
+
+[`.github/workflows/build-release.yml`](.github/workflows/build-release.yml)
+läuft bei Pull Requests, Pushes und manuellem Start. Tests laufen auf Linux
+und Windows x64. Auf Linux installiert CI LibreOffice, damit die
+Konvertierungs-Integrationstests tatsächlich ausgeführt und nicht übersprungen
+werden. Ein fehlgeschlagener Test blockiert das Packaging. Pushes auf `main`
+erzeugen zusätzlich ein GitHub-Nightly-Pre-Release, sofern die Lizenzprüfung
+besteht. Der abschließende Status-Check weist Tests, Versionierung, ZIPs und
+den für den Trigger erforderlichen Release-Schritt in der GitHub-Actions-
+Zusammenfassung eindeutig aus. Die Stable-/Nightly-Versionsberechnung wird
+zusätzlich durch `scripts/test_release_version.py` geprüft.
+
+Nach bestandenen Tests entstehen vier Runtime-Pakete:
+
+| Runtime ID | Build/ZIP | Tests werden nativ ausgeführt |
+| --- | --- | --- |
+| `win-x64` | Ja | Ja |
+| `linux-x64` | Ja | Ja, inklusive LibreOffice-Integrationstests |
+| `win-arm64` | Ja, Cross-Publish | Nein |
+| `linux-arm64` | Ja, Cross-Publish | Nein |
+
+ARM64 wird daher als testbares Paket bereitgestellt, aber erst nach Tests auf
+nativer ARM64-Hardware als Laufzeit-validiert betrachtet. macOS ist nicht Teil
+des aktuellen Supportziels.
+
+Jede erfolgreiche Paketierung lädt eine ZIP-Datei pro Runtime ID als
+GitHub-Actions-Artifact hoch. Artifacts sind 30 Tage verfügbar. Bei Pushes auf
+`main` werden die vier ZIPs zusätzlich als Nightly-Pre-Release veröffentlicht;
+der stabile Kandidat wird aus Stable-Tags ermittelt, nicht aus früheren
+Nightlies. Pull-Request- und sonstige Branch-CI-Pakete sind temporäre
+Actions-Artifacts. Vor Nightly- oder Stable-Verteilung verlangt der Workflow
+eine nichtleere `LICENSE`; diese Dateiprüfung ersetzt keine Rechte- oder
+Drittanbieter-Lizenzprüfung. Bis eine freigegebene Lizenz vorliegt, sind die
+Releasejobs absichtlich blockiert.
+
+Veröffentlichte Pakete erhalten ihre Version aus dem Stable-Git-Tag oder dem
+für `main` ermittelten Nightly-Kandidaten. Lokale Entwicklungsbuilds verwenden
+`0.0.0` und sind keine Releaseversion.
+
+## Self-contained-Entscheidung
+
+Die ZIPs sind **self-contained und single-file**. Die gemessene Linux-x64-
+Publish-Datei ist ungefähr 65 MB. Das ist deutlich größer als ein
+framework-dependent Paket, vermeidet aber die Installation und Abstimmung
+einer .NET-Runtime auf Test- und Firmenrechnern. Für eine erste Anwender-
+Testversion überwiegen geringerer Installationsaufwand und reproduzierbarere
+Laufzeitbedingungen die Downloadgröße. Die eingebetteten nativen
+.NET-Komponenten werden beim Start in den Benutzerbereich entpackt; dafür muss
+der Prozess in seinem Bundle-Extraktionsverzeichnis schreiben dürfen.
+
+Self-contained bedeutet **nicht**, dass LibreOffice mitgeliefert wird. Für
+eine Konvertierung muss LibreOffice lokal installiert sein oder über die
+unterstützte Konfiguration auffindbar gemacht werden. Linux benötigt außerdem
+die zu seiner Distribution passenden Systembibliotheken; CI baut auf Ubuntu
+24.04. Es wird keine Administratorinstallation des .NET SDK oder der
+.NET-Runtime benötigt.
+
+Die derzeitige Projektzielversion .NET 8 hat ihr Supportende erreicht. Die
+Self-contained-Pakete bleiben für kontrollierte Qualitätsversuche verwendbar,
+aber vor einem dauerhaft unterstützten Produktrelease muss das Projekt auf
+eine aktuell unterstützte .NET-LTS-Version aktualisiert und erneut getestet
+werden.

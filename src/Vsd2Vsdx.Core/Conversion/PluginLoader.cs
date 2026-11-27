@@ -6,7 +6,7 @@ namespace Vsd2Vsdx.Core.Conversion;
 /// <summary>
 /// Loads optional providers from <c>plugins/&lt;Name&gt;/&lt;Name&gt;.dll</c>.
 /// This is how closed-source engines (e.g. an Aspose plugin the user licenses
-/// themselves) are added without the open-source core ever depending on them.
+/// themselves) are added without the core ever depending on them.
 /// </summary>
 public static class PluginLoader
 {

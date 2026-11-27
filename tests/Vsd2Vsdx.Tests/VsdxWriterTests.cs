@@ -137,6 +137,32 @@ public class VsdxWriterTests
     }
 
     [Fact]
+    public void Images_on_different_pages_use_distinct_parts_and_relationships()
+    {
+        var diagram = new Diagram();
+        foreach (var (name, data) in new[] { ("First", new byte[] { 1, 2 }), ("Second", new byte[] { 3, 4 }) })
+        {
+            var page = new Page { Name = name };
+            page.Shapes.Add(new Shape { Kind = ShapeKind.Image, Width = 1, Height = 1, ImageData = data, ImageExtension = "png" });
+            diagram.Pages.Add(page);
+        }
+
+        using var zip = WriteToZip(diagram);
+        var parts = zip.Entries.Where(e => e.FullName.StartsWith("visio/media/", StringComparison.Ordinal)).ToList();
+        Assert.Equal(2, parts.Count);
+        Assert.Equal(2, parts.Select(e => e.FullName).Distinct().Count());
+        for (var i = 0; i < 2; i++)
+        {
+            var rels = Load(zip, $"visio/pages/_rels/page{i + 1}.xml.rels");
+            var target = rels.Root!.Elements().Single().Attribute("Target")!.Value;
+            using var stream = zip.GetEntry("visio/" + target["../".Length..])!.Open();
+            using var memory = new MemoryStream();
+            stream.CopyTo(memory);
+            Assert.Equal(new byte[] { (byte)(1 + 2 * i), (byte)(2 + 2 * i) }, memory.ToArray());
+        }
+    }
+
+    [Fact]
     public void Metadata_is_written_to_core_properties()
     {
         using var zip = WriteToZip(SampleDiagram());
