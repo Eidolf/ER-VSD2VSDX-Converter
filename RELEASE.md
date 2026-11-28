@@ -45,7 +45,8 @@ freigabefähiges Beispiel.
   Rechtekette oder der Drittanbieterbedingungen.
 
 Artifacts werden im abgeschlossenen Workflow unter **Summary → Artifacts**
-heruntergeladen. ZIP entpacken und die ausführbare Datei starten. Für eine
+heruntergeladen. ZIP entpacken und `vsd2vsdx-gui` bzw. `vsd2vsdx-gui.exe`
+für die Oberfläche starten; `vsd2vsdx` bzw. `vsd2vsdx.exe` bleibt die CLI. Für eine
 Konvertierung ist zusätzlich lokal installiertes LibreOffice erforderlich;
 Details je Betriebssystem stehen in [`BUILD.md`](BUILD.md).
 
@@ -79,8 +80,8 @@ GitHub Release für genau diesen Tag und hängt diese ZIPs an:
 
 Nur dieser Stable-Release-Schritt setzt den GitHub-Release-Marker **Latest**.
 Nightlies und andere CI-Builds setzen `make_latest: false` und können ihn nicht
-verändern. Die ZIPs enthalten
-jeweils nur eine self-contained ausführbare Datei; .NET SDK und .NET-Runtime
+verändern. Zukünftige ZIPs enthalten
+jeweils zwei self-contained ausführbare Dateien; .NET SDK und .NET-Runtime
 müssen auf dem Zielsystem nicht installiert sein. LibreOffice und passende
 Systembibliotheken bleiben externe Voraussetzungen.
 
@@ -89,3 +90,10 @@ breiteren Stable-Veröffentlichung sollten sie auf realer ARM64-Hardware geprüf
 werden. Stable-Tags sollten erst nach Sichtung der CI-Ergebnisse angelegt
 werden; ein erfolgreicher Build belegt nur, dass Tests bestanden und Pakete
 erstellt wurden, nicht die Qualität oder Kompatibilität beliebiger VSD-Dateien.
+
+Die GUI wird mit denselben Nightly- und Stable-Regeln wie die CLI gebaut.
+Die zusätzlichen GUI-Abhängigkeiten und Lizenzhinweise vergrößern die ZIPs;
+Stable benötigt vor Freigabe zusätzlich Desktop-, Barrierefreiheits- und
+Lizenzprüfung. Bereits veröffentlichte Releases bleiben unverändert. Die
+geänderte Pipeline ist erst nach einem erfolgreichen GitHub-Actions-Lauf
+für die Veröffentlichung nachgewiesen.

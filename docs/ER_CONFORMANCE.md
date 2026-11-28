@@ -10,6 +10,43 @@ status: "draft"
 
 # ER-Konformitätsprüfung und Projektaufnahmevorschlag
 
+## GUI-Nachtrag
+
+Die Avalonia-Oberfläche nutzt gemeinsame Provider, Batch-Konvertierung und
+Berichte; die CLI und Konvertierungsengine bleiben unverändert. Die lokal
+registrierten Produkt-Themes `standard` und `violet` besitzen validierte
+Hell-/Dunkelpaletten und stellen die semantischen Farb-, Typografie-, Abstands-,
+Form- und Bewegungsrollen des ER-Vertrags bereit. Fehlende, transparente oder
+für die definierten Text-, Status-, Fokus- und Akzentpaarungen kontrastarme
+Farbpaletten werden vor der Registrierung abgelehnt. Theme- und Moduswechsel
+erfolgen ohne Neustart. Default ist `standard` mit Systemmodus; Avalonia
+verwendet bei fehlender Systemvorgabe Hell. Die Auswahl gilt ausschließlich
+für die Sitzung, es gibt keine gespeicherten Kennungen.
+
+Headless-Tests prüfen beide Themes und Modi, Tokenauflösung, definierte
+Kontrastpaarungen (Text 4,5:1, Bedienelement/Fokus 3:1), sichtbare Akzent-
+Ressourcen, Fokus-/Tabverhalten, ungültige Paletten und Registrierung eines
+weiteren Themes. Für den Akzentknopf sind Normal-, Hover- und Druckzustand
+jeweils geprüft. Ein Headless-Rendering wurde in heller Ansicht und in
+dunkler Ansicht bei 320 DIP Fensterbreite visuell gesichtet; das ersetzt
+keinen Zoomtest auf einem echten Desktop. Übergangsanimationen der Controls
+sind deaktiviert.
+Status werden nicht nur durch Farbe unterschieden und als Live-Region
+gekennzeichnet.
+
+**Ein vollständiger ER- bzw. WCAG-2.2-AA-Nachweis steht noch aus:** Die
+automatisierten Farbtests decken nicht sämtliche Fluent-Zustände ab. Echte
+Screenreader-, Zoom-/Reflow-, erzwungene Systemfarben- und native
+Windows-/Linux-Desktoptests sowie ein Test einer laufenden Änderung der
+Systemhelligkeit fehlen. Insbesondere ist die Übernahme erzwungener
+Systemfarben nicht nachgewiesen. Vor Stable-Freigabe ist die vollständige
+Prüfmatrix des ER-DesignSystems durchzuführen; die GUI ist eine Testversion.
+
+Der Workflow wurde für GUI und CLI in jedem Nightly-/Stable-ZIP erweitert;
+Versionierung, Stable-Tag- und Latest-Regeln bleiben gleich. Ein erfolgreicher
+Remote-Lauf der geänderten Pipeline ist noch nicht nachgewiesen. Bereits
+veröffentlichte Nightlies werden nicht ersetzt.
+
 ## Ergebnis und Prüfgrenze
 
 Der lokale Projektname ist `ER-VSD2VSDX-Converter`. In den 13 Einträgen des
@@ -107,6 +144,8 @@ Stable-Tag-/Latest-Regeln bleiben unverändert.
 
 ## Umsetzung und verbleibender Status
 
+Historischer Stand vom 27. November 2026; der GUI-Nachtrag oben ersetzt die
+damaligen Aussagen zur nicht vorhandenen Oberfläche und zum Release-Nachweis.
 Die Konformitätsprüfung wurde vor den Änderungen erstellt. Danach wurden
 CalVer-Versionierung, Stable-only-`Latest`, Nightly-Pre-Releases und
 Release-Lizenzchecks umgesetzt. README, AGENTS, CHANGELOG und ein

@@ -28,13 +28,20 @@ dotnet publish src/Vsd2Vsdx.Cli/Vsd2Vsdx.Cli.csproj \
   -p:PublishSingleFile=true \
   -p:IncludeNativeLibrariesForSelfExtract=true \
   --output publish/linux-x64
+dotnet publish src/Vsd2Vsdx.Gui/Vsd2Vsdx.Gui.csproj \
+  --configuration Release --runtime linux-x64 --self-contained true \
+  -p:PublishSingleFile=true \
+  -p:IncludeNativeLibrariesForSelfExtract=true \
+  --output publish/gui-linux-x64
 ```
 
 Für Windows x64, Windows ARM64 und Linux ARM64 den Runtime Identifier
 (`--runtime`) auf `win-x64`, `win-arm64` beziehungsweise `linux-arm64` setzen.
-Die Workflow-ZIPs enthalten jeweils die ausführbare Datei und zugehörige
+Die Workflow-ZIPs enthalten jeweils beide ausführbaren Dateien und zugehörige
 Lizenzhinweise. Debugsymbole und sonstige Buildausgaben werden nicht in das
-ZIP aufgenommen.
+ZIP aufgenommen. Auf Linux benötigt die GUI eine grafische Sitzung und
+Avalonias native Systemabhängigkeiten; Dateidialoge können einen Desktop-
+Portal-Dienst benötigen.
 
 ## GitHub Actions
 
@@ -81,8 +88,9 @@ für `main` ermittelten Nightly-Kandidaten. Lokale Entwicklungsbuilds verwenden
 
 ## Self-contained-Entscheidung
 
-Die ZIPs sind **self-contained und single-file**. Die gemessene Linux-x64-
-Publish-Datei ist ungefähr 65 MB. Das ist deutlich größer als ein
+Die ZIPs enthalten **zwei self-contained Single-File-Programme**. Die CLI-
+und GUI-Bundles bringen jeweils ihre eigene Laufzeit mit und sind daher
+größer als ein einzelnes Programm. Das ist deutlich größer als ein
 framework-dependent Paket, vermeidet aber die Installation und Abstimmung
 einer .NET-Runtime auf Test- und Firmenrechnern. Für eine erste Anwender-
 Testversion überwiegen geringerer Installationsaufwand und reproduzierbarere

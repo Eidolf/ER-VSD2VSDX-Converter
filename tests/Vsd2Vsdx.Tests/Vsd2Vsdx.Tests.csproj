@@ -10,6 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" Version="11.2.3" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.6.0" />
     <PackageReference Include="xunit" Version="2.4.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.4.5">
@@ -27,6 +28,7 @@
     <ProjectReference Include="..\..\src\Vsd2Vsdx.Providers.LibreOffice\Vsd2Vsdx.Providers.LibreOffice.csproj" />
     <ProjectReference Include="..\..\src\Vsd2Vsdx.Hosting\Vsd2Vsdx.Hosting.csproj" />
     <ProjectReference Include="..\..\src\Vsd2Vsdx.Cli\Vsd2Vsdx.Cli.csproj" />
+    <ProjectReference Include="..\..\src\Vsd2Vsdx.Gui\Vsd2Vsdx.Gui.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -12,7 +12,7 @@ status: "draft"
 
 ![VSD2VSDX project logo](assets/vsd2vsdx-logo.png)
 
-CLI-Prototyp zur Konvertierung älterer Visio-`VSD`-Zeichnungen nach `VSDX`.
+Desktop- und CLI-Prototyp zur Konvertierung älterer Visio-`VSD`-Zeichnungen nach `VSDX`.
 Die erste Testveröffentlichung soll reale Dateien, Qualitätsverluste und
 Kompatibilitätsprobleme erfassen. Sie ist **keine Produktionsfreigabe**.
 
@@ -39,6 +39,37 @@ Für den Betrieb wird LibreOffice mit Visio-Import benötigt. Die Pakete sind
 self-contained und benötigen keine installierte .NET-Runtime; LibreOffice und
 die erforderlichen Linux-Systembibliotheken werden **nicht** mitgeliefert.
 
+### Grafische Oberfläche
+
+ZIP entpacken und `vsd2vsdx-gui.exe` (Windows) bzw. `vsd2vsdx-gui`
+(Linux-Desktop) starten. Quelle und Zielordner auswählen, Anbieter prüfen und
+die Konvertierung starten. Ein Quellordner wird rekursiv durchsucht;
+vorhandene Zieldateien werden übersprungen. Warnungen und Fehler erscheinen
+pro Datei; ein neuer Textbericht im Zielordner kann über „Bericht öffnen“
+direkt in der Anwendung gelesen werden.
+
+Unter „Darstellung“ können das Produkt-Theme und System-, Hell- oder
+Dunkelmodus während der Sitzung gewechselt werden. Der Default ist
+„Standard“ mit Systemmodus. Die Auswahl wird nicht gespeichert.
+
+LibreOffice wird beim Start und über „Automatisch suchen“ gesucht:
+Umgebungsvariable `VSD2VSDX_SOFFICE`, portable Ordner neben dem Programm,
+`PATH` und übliche Installationsorte. Alternativ eine vorhandene `soffice`-
+Datei oder einen Installations-/Portable-Ordner auswählen; die Auswahl gilt
+nur für die laufende Sitzung. Die Suche prüft die Dateiexistenz, nicht
+Version, Funktion oder Visio-Import. Fehlermeldungen bei der Konvertierung
+bleiben maßgeblich. Die Anwendung lädt nichts herunter und installiert nichts.
+LibreOffice muss bei Bedarf vom Benutzer selbst über eine vertrauenswürdige
+Bezugsquelle beschafft und installiert werden.
+
+Die GUI bietet derzeit keinen Abbruch laufender Konvertierungen und keine
+Einstellung für Konfliktstrategie, Berichtformat oder Workerzahl; dafür steht
+weiterhin die CLI zur Verfügung. Berichte und Providerwarnungen sind derzeit
+teilweise englisch. Plugins sind ausführbarer Code ohne Sandbox und dürfen
+nur aus vertrauenswürdigen Quellen stammen.
+
+### Kommandozeile
+
 ```sh
 vsd2vsdx --help
 vsd2vsdx convert drawing.vsd --output converted
@@ -52,12 +83,10 @@ Ausgabe und den Bericht vor jeder Verwendung.
 
 - [Build-Anleitung](BUILD.md): Tests, Plattformen und Paketvoraussetzungen.
 - [Release-Anleitung](RELEASE.md): CalVer-Tags, Nightly- und Stable-Regeln.
-- GitHub Actions erzeugt ZIPs mit genau einer ausführbaren Datei sowie
-  Lizenzhinweisen pro Runtime-ID.
-- Das Logo ist in diesem README sichtbar und als Icon in die Windows-CLI-
-  ausführbare Datei eingebettet. Linux-CLI-Pakete haben kein grafisches Fenster.
-- Zum Prüfzeitpunkt (27.11.2026) sind weder ein Remote noch ein erfolgreicher
-  GitHub-Actions-Lauf oder ein Release nachgewiesen.
+- Der aktualisierte Workflow sieht pro Runtime-ID ein ZIP mit separater GUI,
+  unveränderter CLI und Lizenzhinweisen vor. Bereits veröffentlichte Nightlies
+  werden dadurch nicht nachträglich verändert.
+- Das Logo ist im README sowie als Icon der Windows-Programme eingebunden.
 
 ## Lizenz und Weitergabe
 

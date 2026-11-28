@@ -132,6 +132,28 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
 
+      - name: Publish desktop application (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          APP_VERSION: ${{ needs.version.outputs.value }}
+        run: >-
+          dotnet publish src/Vsd2Vsdx.Gui/Vsd2Vsdx.Gui.csproj
+          --configuration Release --runtime ${{ matrix.rid }} --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:Version="$env:APP_VERSION" --output publish-gui
+
+      - name: Publish desktop application (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          APP_VERSION: ${{ needs.version.outputs.value }}
+        run: >-
+          dotnet publish src/Vsd2Vsdx.Gui/Vsd2Vsdx.Gui.csproj
+          --configuration Release --runtime ${{ matrix.rid }} --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:Version="$APP_VERSION" --output publish-gui
+
       - name: Include license notices (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -153,6 +175,13 @@ jobs:
           Copy-Item THIRD-PARTY-NOTICES.txt publish/THIRD-PARTY-NOTICES.txt
           Copy-Item (Join-Path $runtimePack.FullName "LICENSE.TXT") publish/LICENSE-DOTNET.txt
           Copy-Item (Join-Path $runtimePack.FullName "THIRD-PARTY-NOTICES.TXT") publish/THIRD-PARTY-NOTICES-DOTNET.txt
+          Copy-Item publish-gui/vsd2vsdx-gui.exe publish/vsd2vsdx-gui.exe
+          Copy-Item LICENSES/GUI-MIT.txt publish/LICENSE-GUI-MIT.txt
+          Copy-Item "$env:USERPROFILE/.nuget/packages/skiasharp/2.88.9/LICENSE.txt" publish/LICENSE-SKIASHARP.txt
+          Copy-Item "$env:USERPROFILE/.nuget/packages/skiasharp/2.88.9/THIRD-PARTY-NOTICES.txt" publish/THIRD-PARTY-NOTICES-SKIASHARP.txt
+          Copy-Item "$env:USERPROFILE/.nuget/packages/harfbuzzsharp/7.3.0.3/LICENSE.txt" publish/LICENSE-HARFBUZZSHARP.txt
+          Copy-Item "$env:USERPROFILE/.nuget/packages/harfbuzzsharp/7.3.0.3/THIRD-PARTY-NOTICES.txt" publish/THIRD-PARTY-NOTICES-HARFBUZZSHARP.txt
+          Copy-Item "$env:USERPROFILE/.nuget/packages/avalonia.angle.windows.natives/2.1.22045.20230930/LICENSE" publish/LICENSE-ANGLE.txt
 
       - name: Include license notices (Linux)
         if: runner.os == 'Linux'
@@ -175,6 +204,12 @@ jobs:
           cp THIRD-PARTY-NOTICES.txt publish/THIRD-PARTY-NOTICES.txt
           cp "$runtime_pack/LICENSE.TXT" publish/LICENSE-DOTNET.txt
           cp "$runtime_pack/THIRD-PARTY-NOTICES.TXT" publish/THIRD-PARTY-NOTICES-DOTNET.txt
+          cp publish-gui/vsd2vsdx-gui publish/vsd2vsdx-gui
+          cp LICENSES/GUI-MIT.txt publish/LICENSE-GUI-MIT.txt
+          cp "$HOME/.nuget/packages/skiasharp/2.88.9/LICENSE.txt" publish/LICENSE-SKIASHARP.txt
+          cp "$HOME/.nuget/packages/skiasharp/2.88.9/THIRD-PARTY-NOTICES.txt" publish/THIRD-PARTY-NOTICES-SKIASHARP.txt
+          cp "$HOME/.nuget/packages/harfbuzzsharp/7.3.0.3/LICENSE.txt" publish/LICENSE-HARFBUZZSHARP.txt
+          cp "$HOME/.nuget/packages/harfbuzzsharp/7.3.0.3/THIRD-PARTY-NOTICES.txt" publish/THIRD-PARTY-NOTICES-HARFBUZZSHARP.txt
 
       - name: Create ZIP (Windows)
         if: runner.os == 'Windows'
@@ -193,7 +228,13 @@ jobs:
             (Join-Path $PWD "publish\LICENSE-APACHE-2.0.txt"),
             (Join-Path $PWD "publish\THIRD-PARTY-NOTICES.txt"),
             (Join-Path $PWD "publish\LICENSE-DOTNET.txt"),
-            (Join-Path $PWD "publish\THIRD-PARTY-NOTICES-DOTNET.txt")
+            (Join-Path $PWD "publish\THIRD-PARTY-NOTICES-DOTNET.txt"),
+            (Join-Path $PWD "publish\LICENSE-GUI-MIT.txt"),
+            (Join-Path $PWD "publish\LICENSE-SKIASHARP.txt"),
+            (Join-Path $PWD "publish\THIRD-PARTY-NOTICES-SKIASHARP.txt"),
+            (Join-Path $PWD "publish\LICENSE-HARFBUZZSHARP.txt"),
+            (Join-Path $PWD "publish\THIRD-PARTY-NOTICES-HARFBUZZSHARP.txt"),
+            (Join-Path $PWD "publish\LICENSE-ANGLE.txt")
           )
           foreach ($file in $licenseFiles) {
             if (-not (Test-Path $file)) {
@@ -201,7 +242,7 @@ jobs:
             }
           }
           $archive = Join-Path $PWD "artifacts\vsd2vsdx-$env:APP_VERSION-$env:RID.zip"
-          $packageFiles = @($executable) + $licenseFiles
+          $packageFiles = @($executable, (Join-Path $PWD "publish\vsd2vsdx-gui.exe")) + $licenseFiles
           Compress-Archive -LiteralPath $packageFiles -DestinationPath $archive -CompressionLevel Optimal
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $zip = [System.IO.Compression.ZipFile]::OpenRead($archive)
@@ -209,14 +250,21 @@ jobs:
             $entries = @($zip.Entries | ForEach-Object { $_.FullName } | Sort-Object)
             $expected = @(
               "${{ matrix.executable }}",
+              "vsd2vsdx-gui.exe",
               "LICENSE-PROJECT.txt",
               "LICENSE-APACHE-2.0.txt",
               "THIRD-PARTY-NOTICES.txt",
               "LICENSE-DOTNET.txt",
-              "THIRD-PARTY-NOTICES-DOTNET.txt"
+              "THIRD-PARTY-NOTICES-DOTNET.txt",
+              "LICENSE-GUI-MIT.txt",
+              "LICENSE-SKIASHARP.txt",
+              "THIRD-PARTY-NOTICES-SKIASHARP.txt",
+              "LICENSE-HARFBUZZSHARP.txt",
+              "THIRD-PARTY-NOTICES-HARFBUZZSHARP.txt",
+              "LICENSE-ANGLE.txt"
             ) | Sort-Object
             if (($entries -join "`n") -ne ($expected -join "`n")) {
-              throw "ZIP must contain the executable and all five license notice files."
+              throw "ZIP must contain both executables and all required license notice files."
             }
           }
           finally {
@@ -233,6 +281,7 @@ jobs:
         run: |
           test -f "publish/$EXECUTABLE"
           chmod +x "publish/$EXECUTABLE"
+          chmod +x publish/vsd2vsdx-gui
           mkdir -p artifacts
           python3 - <<'PY'
           import os
@@ -241,11 +290,17 @@ jobs:
 
           names = [
               os.environ["EXECUTABLE"],
+              "vsd2vsdx-gui",
               "LICENSE-PROJECT.txt",
               "LICENSE-APACHE-2.0.txt",
               "THIRD-PARTY-NOTICES.txt",
               "LICENSE-DOTNET.txt",
               "THIRD-PARTY-NOTICES-DOTNET.txt",
+              "LICENSE-GUI-MIT.txt",
+              "LICENSE-SKIASHARP.txt",
+              "THIRD-PARTY-NOTICES-SKIASHARP.txt",
+              "LICENSE-HARFBUZZSHARP.txt",
+              "THIRD-PARTY-NOTICES-HARFBUZZSHARP.txt",
           ]
           sources = [Path("publish") / name for name in names]
           for source in sources:
