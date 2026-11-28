@@ -6,6 +6,8 @@ using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
+using System.ComponentModel;
+using System.Diagnostics;
 using Serilog;
 using Serilog.Core;
 using Serilog.Events;
@@ -22,6 +24,7 @@ public sealed class MainWindow : Window
     private readonly ComboBox _provider = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly TextBlock _providerInfo = Text();
     private readonly TextBlock _libreOfficeInfo = Text();
+    private readonly StackPanel _libreOfficeHelp = new() { Spacing = 8, IsVisible = false };
     private readonly TextBlock _status = Text();
     private readonly TextBox _details = new() { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 160 };
     private readonly Button _start = new() { Content = "Konvertierung starten" };
@@ -74,6 +77,12 @@ public sealed class MainWindow : Window
         var chooseSoffice = new Button { Content = "LibreOffice-Datei auswählen" };
         var chooseSofficeFolder = new Button { Content = "LibreOffice-Ordner auswählen" };
         var search = new Button { Content = "Automatisch suchen" };
+        var installationHelp = new Button { Content = "Installationshilfe" };
+        var officialDownloads = new Button { Content = "Offizielle LibreOffice-Downloads" };
+        var portableHelp = new Button { Content = "Portable-Version-Hinweise" };
+        AutomationProperties.SetName(installationHelp, "LibreOffice-Installationshilfe");
+        AutomationProperties.SetName(officialDownloads, "Offizielle LibreOffice-Downloads öffnen");
+        AutomationProperties.SetName(portableHelp, "Hinweise zu portablen LibreOffice-Versionen");
         file.Click += async (_, _) => await ChooseSource(false);
         folder.Click += async (_, _) => await ChooseSource(true);
         destination.Click += async (_, _) =>
@@ -88,7 +97,27 @@ public sealed class MainWindow : Window
         };
         chooseSoffice.Click += async (_, _) => await ChooseLibreOffice(false);
         chooseSofficeFolder.Click += async (_, _) => await ChooseLibreOffice(true);
-        search.Click += (_, _) => { _soffice = null; RefreshProviders(); _status.Text = "Automatische Suche abgeschlossen."; };
+        search.Click += (_, _) =>
+        {
+            _soffice = null;
+            RefreshProviders();
+            _status.Text = "Automatische Suche abgeschlossen. " + _libreOfficeInfo.Text;
+        };
+        installationHelp.Click += (_, _) => ShowInformation(
+            "LibreOffice installieren",
+            "Für den LibreOffice-Anbieter wird eine lokale LibreOffice-Installation mit Visio-Import benötigt.\n\n"
+            + "1. Öffnen Sie die offizielle Download-Seite und wählen Sie Ihr Betriebssystem.\n"
+            + "2. Installieren Sie LibreOffice selbst und starten Sie diese Anwendung anschließend neu oder wählen Sie „Automatisch suchen“.\n"
+            + "3. Falls die Installation nicht gefunden wird, wählen Sie die Datei soffice/soffice.exe oder den Installationsordner manuell aus.\n\n"
+            + "Es erfolgen keine automatischen Downloads oder Installationen.");
+        officialDownloads.Click += (_, _) => OpenOfficialDownloads();
+        portableHelp.Click += (_, _) => ShowInformation(
+            "Portable LibreOffice-Versionen",
+            "Eine vorhandene portable Installation kann manuell ausgewählt werden. Wählen Sie entweder soffice/soffice.exe "
+            + "oder den Portable-Ordner. Automatisch gesucht werden außerdem die unterstützten Portable-Unterordner neben der Anwendung "
+            + "(LibreOfficePortable/App/libreoffice/program) und ein „libreoffice/program“-Unterordner.\n\n"
+            + "Portable-Pakete werden nicht heruntergeladen oder installiert. Prüfen Sie die Bezugsquelle selbst; eine portable "
+            + "Distribution kann zusätzliche Dateien oder einen Starter benötigen.");
         _provider.SelectionChanged += (_, _) => ShowProvider();
         _start.Click += async (_, _) => await ConvertAsync();
         _openReport.Click += (_, _) => OpenReport();
@@ -106,6 +135,8 @@ public sealed class MainWindow : Window
         _inputs.Children.Add(_providerInfo);
         _inputs.Children.Add(_libreOfficeInfo);
         _inputs.Children.Add(Row(search, chooseSoffice, chooseSofficeFolder));
+        _libreOfficeHelp.Children.Add(Row(installationHelp, officialDownloads, portableHelp));
+        _inputs.Children.Add(_libreOfficeHelp);
         _inputs.Children.Add(_start);
 
         var body = new StackPanel { Margin = new Thickness(24), Spacing = 12 };
@@ -207,12 +238,43 @@ public sealed class MainWindow : Window
             var lo = providers.FirstOrDefault(p => p.Id == "libreoffice");
             _libreOfficeInfo.Text = lo?.Availability.IsAvailable == true
                 ? "LibreOffice gefunden: " + lo.Availability.Detail
-                : "LibreOffice wurde nicht gefunden. Es wird für den LibreOffice-Anbieter benötigt. Bitte LibreOffice selbst installieren oder eine vorhandene bzw. portable Installation auswählen. Es wird nichts heruntergeladen oder installiert.";
+                : "LibreOffice: nicht gefunden. Der LibreOffice-Anbieter ist derzeit nicht verfügbar. Sie können eine bestehende Installation suchen oder selbst auswählen.";
+            _libreOfficeHelp.IsVisible = lo?.Availability.IsAvailable != true;
             if (messages.Count > 0)
                 _libreOfficeInfo.Text += "\nHinweise zu Plugins:\n" + string.Join("\n", messages);
             ShowProvider();
         }
         finally { AppHost.DisposeProviders(registry); }
+    }
+
+    private void ShowInformation(string title, string message)
+    {
+        var text = Text(message);
+        var close = new Button { Content = "Schließen", HorizontalAlignment = HorizontalAlignment.Right };
+        var dialog = new Window
+        {
+            Title = title,
+            Width = 560,
+            SizeToContent = SizeToContent.Height,
+            MinWidth = 320,
+            Content = new StackPanel { Margin = new Thickness(20), Spacing = 16, Children = { text, close } },
+        };
+        close.Click += (_, _) => dialog.Close();
+        dialog.Show(this);
+    }
+
+    private void OpenOfficialDownloads()
+    {
+        const string url = "https://www.libreoffice.org/download/download-libreoffice/";
+        try
+        {
+            if (Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }) is null)
+                _status.Text = "Fehler: Der Browser konnte nicht für die offizielle Download-Seite geöffnet werden.";
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or PlatformNotSupportedException)
+        {
+            _status.Text = "Fehler beim Öffnen der offiziellen Download-Seite: " + ex.Message;
+        }
     }
 
     private void ShowProvider()

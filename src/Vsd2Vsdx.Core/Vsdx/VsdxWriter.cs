@@ -374,6 +374,8 @@ public sealed class VsdxWriter
             ShapeKind.Image => "Foreign",
             _ => "Shape",
         });
+        if (shape.Text is { IsEmpty: false })
+            w.WriteAttributeString("TextStyle", "0");
         if (!string.IsNullOrEmpty(shape.Name))
         {
             w.WriteAttributeString("NameU", shape.Name);
@@ -477,6 +479,10 @@ public sealed class VsdxWriter
     private static void WriteTextCells(XmlWriter w, ShapeText text)
     {
         Cell(w, "VerticalAlign", ((int)text.VerticalAlign).ToString(CultureInfo.InvariantCulture));
+        if (text.LeftMargin is { } left) Cell(w, "LeftMargin", left, "IN");
+        if (text.RightMargin is { } right) Cell(w, "RightMargin", right, "IN");
+        if (text.TopMargin is { } top) Cell(w, "TopMargin", top, "IN");
+        if (text.BottomMargin is { } bottom) Cell(w, "BottomMargin", bottom, "IN");
 
         w.WriteStartElement("Section", MainNs);
         w.WriteAttributeString("N", "Character");
@@ -503,6 +509,8 @@ public sealed class VsdxWriter
             w.WriteStartElement("Row", MainNs);
             w.WriteAttributeString("IX", i.ToString(CultureInfo.InvariantCulture));
             Cell(w, "HorzAlign", ((int)text.Paragraphs[i].Align).ToString(CultureInfo.InvariantCulture));
+            if (text.Paragraphs[i].LineSpacing is { } lineSpacing)
+                Cell(w, "SpLine", -lineSpacing);
             w.WriteEndElement();
         }
         w.WriteEndElement();

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using Microsoft.Win32;
 using Vsd2Vsdx.Core.Conversion;
 using System.Runtime.InteropServices;
 
@@ -11,8 +12,15 @@ public static class SofficeLocator
     public const string EnvironmentVariable = "VSD2VSDX_SOFFICE";
 
     public static string? Find(string? explicitPath = null)
+        => FindFrom(
+            explicitPath,
+            Environment.GetEnvironmentVariable(EnvironmentVariable),
+            AppContext.BaseDirectory,
+            Environment.GetEnvironmentVariable("PATH") ?? string.Empty);
+
+    internal static string? FindFrom(string? explicitPath, string? configuredPath, string baseDirectory, string pathValue)
     {
-        foreach (var candidate in Candidates(explicitPath))
+        foreach (var candidate in Candidates(explicitPath, configuredPath, baseDirectory, pathValue))
         {
             if (!string.IsNullOrWhiteSpace(candidate) && File.Exists(candidate))
                 return Path.GetFullPath(candidate);
@@ -20,22 +28,20 @@ public static class SofficeLocator
         return null;
     }
 
-    private static IEnumerable<string?> Candidates(string? explicitPath)
+    private static IEnumerable<string?> Candidates(string? explicitPath, string? configuredPath, string baseDirectory, string pathValue)
     {
         yield return explicitPath;
-        yield return Environment.GetEnvironmentVariable(EnvironmentVariable);
+        yield return configuredPath;
 
         var isWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
         var exe = isWindows ? "soffice.exe" : "soffice";
 
         // A LibreOffice copy shipped next to the app (portable builds).
-        var baseDir = AppContext.BaseDirectory;
-        yield return Path.Combine(baseDir, "libreoffice", "program", exe);
-        yield return Path.Combine(baseDir, "LibreOfficePortable", "App", "libreoffice", "program", exe);
+        yield return Path.Combine(baseDirectory, "libreoffice", "program", exe);
+        yield return Path.Combine(baseDirectory, "LibreOfficePortable", "App", "libreoffice", "program", exe);
 
         // PATH
-        foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
-                     .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        foreach (var dir in pathValue.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
         {
             yield return SafeCombine(dir, exe);
             if (!isWindows)
@@ -52,6 +58,14 @@ public static class SofficeLocator
             {
                 yield return Path.Combine(root, "LibreOffice", "program", exe);
             }
+            yield return Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Programs", "LibreOffice", "program", exe);
+            yield return Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                "scoop", "apps", "libreoffice", "current", "program", exe);
+            foreach (var candidate in WindowsRegistryCandidates())
+                yield return candidate;
         }
         else
         {
@@ -62,6 +76,37 @@ public static class SofficeLocator
             yield return "/Applications/LibreOffice.app/Contents/MacOS/soffice";
             foreach (var opt in SafeEnumerate("/opt", "libreoffice*"))
                 yield return Path.Combine(opt, "program", "soffice");
+        }
+    }
+
+    private static IEnumerable<string> WindowsRegistryCandidates()
+    {
+        if (!OperatingSystem.IsWindows())
+            yield break;
+
+        foreach (var hive in new[] { RegistryHive.CurrentUser, RegistryHive.LocalMachine })
+        {
+            foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
+            {
+                string? executable = null;
+                string? searchPath = null;
+                try
+                {
+                    using var root = RegistryKey.OpenBaseKey(hive, view);
+                    using var appPath = root.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\soffice.exe");
+                    executable = appPath?.GetValue(null) as string;
+                    searchPath = appPath?.GetValue("Path") as string;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+                {
+                    continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(executable))
+                    yield return executable.Trim('"');
+                if (!string.IsNullOrWhiteSpace(searchPath))
+                    yield return SafeCombine(searchPath, "soffice.exe")!;
+            }
         }
     }
 

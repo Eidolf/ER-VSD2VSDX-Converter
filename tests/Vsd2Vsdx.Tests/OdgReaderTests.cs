@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Xml.Linq;
 using Vsd2Vsdx.Core.Conversion;
 using Vsd2Vsdx.Core.Model;
+using Vsd2Vsdx.Core.Vsdx;
 using Vsd2Vsdx.Providers.LibreOffice;
 
 namespace Vsd2Vsdx.Tests;
@@ -77,9 +78,26 @@ public class OdgReaderTests
             .ToList();
         Assert.Contains("Fertigstellungsphase III - Versuche", texts);
         Assert.Contains("11/30/2005", texts);
+        Assert.Contains(AllShapes(d).Where(s => s.Text is not null)
+            .SelectMany(s => s.Text!.Paragraphs).SelectMany(p => p.Runs),
+            run => run.Style.Font == "Arial" && Math.Abs(run.Style.Size - 10.0 / 72) < 1e-6);
+        Assert.Contains(AllShapes(d).Where(s => s.Text is not null)
+            .SelectMany(s => s.Text!.Paragraphs), p => p.LineSpacing is { } spacing && Math.Abs(spacing - 1.2) < 1e-9);
 
         // Solid fills come through with their colour.
         Assert.Contains(AllShapes(d), s => s.Fill.Enabled && s.Fill.Color == new Rgb(0xEC, 0xF9, 0xE6));
+
+        Assert.Contains(AllShapes(d), s => s.Text is
+        {
+            LeftMargin: var left,
+            RightMargin: var right,
+            TopMargin: var top,
+            BottomMargin: var bottom,
+        } && s.Text.Paragraphs.SelectMany(p => p.Runs).Any(r => r.Text == "11/30/2005")
+          && Math.Abs(left!.Value - 0.141 / 2.54) < 1e-6
+          && Math.Abs(right!.Value - 0.141 / 2.54) < 1e-6
+          && Math.Abs(top!.Value - 0.141 / 2.54) < 1e-6
+          && Math.Abs(bottom!.Value - 0.141 / 2.54) < 1e-6);
 
         // Every shape sits on the page.
         foreach (var page in d.Pages)
@@ -90,6 +108,93 @@ public class OdgReaderTests
                 Assert.InRange(s.Y, -0.5, page.Height + 0.5);
             }
         }
+    }
+
+    [Fact]
+    public void Preserves_whitespace_only_formatted_text_runs()
+    {
+        using var t = new TempDir();
+        var odg = Path.Combine(t.Path, "spaces.odg");
+        using (var zip = ZipFile.Open(odg, ZipArchiveMode.Create))
+        using (var writer = new StreamWriter(zip.CreateEntry("content.xml").Open()))
+            writer.Write("""
+                <office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                    xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
+                    xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"
+                    xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+                    xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+                    xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">
+                  <office:automatic-styles>
+                    <style:style style:name="red" style:family="text">
+                      <style:text-properties fo:color="#ff0000" fo:font-size="7pt" />
+                    </style:style>
+                    <style:style style:name="parent" style:family="paragraph">
+                      <style:paragraph-properties fo:line-height="150%" />
+                    </style:style>
+                    <style:style style:name="child" style:family="paragraph" style:parent-style-name="parent" />
+                  </office:automatic-styles>
+                  <office:body><office:drawing><draw:page>
+                    <draw:frame svg:width="2in" svg:height="1in"><draw:text-box><text:p text:style-name="child">
+                      <text:span>A</text:span><text:span text:style-name="red"> </text:span><text:span>B</text:span>
+                    </text:p><text:p><text:span>C  </text:span>   <text:span>D<text:s text:c="2"/>E<text:tab/>F<text:line-break/>G</text:span></text:p></draw:text-box></draw:frame>
+                  </draw:page></office:drawing></office:body>
+                </office:document-content>
+                """);
+
+        var diagram = new OdgReader().Read(odg);
+        var paragraphs = Assert.Single(Assert.Single(diagram.Pages).Shapes).Text!.Paragraphs;
+        var paragraph = paragraphs[0];
+        Assert.Equal(1.5, paragraph.LineSpacing);
+        var runs = paragraph.Runs;
+        Assert.Equal(new[] { "A", " ", "B" }, runs.Select(r => r.Text));
+        Assert.Equal(new Rgb(255, 0, 0), runs[1].Style.Color);
+        Assert.Equal(7.0 / 72, runs[1].Style.Size, 9);
+        Assert.Equal("C D  E\tF\u2028G", string.Concat(paragraphs[1].Runs.Select(r => r.Text)));
+        Assert.Null(paragraphs[1].LineSpacing);
+
+        using var output = new MemoryStream();
+        new VsdxWriter().Write(diagram, output);
+        output.Position = 0;
+        using var result = new ZipArchive(output, ZipArchiveMode.Read);
+        using var page = result.GetEntry("visio/pages/page1.xml")!.Open();
+        var xml = XDocument.Load(page, LoadOptions.PreserveWhitespace);
+        XNamespace v = "http://schemas.microsoft.com/office/visio/2012/main";
+        Assert.Equal("A B\nC D  E\tF\u2028G", xml.Descendants(v + "Text").Single().Value);
+        Assert.Contains(xml.Descendants(v + "Section").Where(s => (string?)s.Attribute("N") == "Character")
+            .Descendants(v + "Cell"), c => (string?)c.Attribute("N") == "Color" && (string?)c.Attribute("V") == "#FF0000");
+        Assert.Contains(xml.Descendants(v + "Section").Where(s => (string?)s.Attribute("N") == "Paragraph")
+            .Descendants(v + "Cell"), c => (string?)c.Attribute("N") == "SpLine" && (string?)c.Attribute("V") == "-1.5");
+    }
+
+    [Fact]
+    public void Warns_when_line_height_cannot_be_preserved()
+    {
+        using var t = new TempDir();
+        var odg = Path.Combine(t.Path, "line-height.odg");
+        using (var zip = ZipFile.Open(odg, ZipArchiveMode.Create))
+        using (var writer = new StreamWriter(zip.CreateEntry("content.xml").Open()))
+            writer.Write("""
+                <office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                    xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
+                    xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+                    xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+                    xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">
+                  <office:automatic-styles>
+                    <style:style style:name="zero" style:family="paragraph"><style:paragraph-properties fo:line-height="0%" /></style:style>
+                    <style:style style:name="absolute" style:family="paragraph"><style:paragraph-properties fo:line-height="1cm" /></style:style>
+                  </office:automatic-styles>
+                  <office:body><office:drawing><draw:page><draw:frame><draw:text-box>
+                    <text:p text:style-name="zero">A</text:p><text:p text:style-name="absolute">B</text:p>
+                  </draw:text-box></draw:frame></draw:page></office:drawing></office:body>
+                </office:document-content>
+                """);
+
+        var reader = new OdgReader();
+        var diagram = reader.Read(odg);
+        var paragraphs = Assert.Single(Assert.Single(diagram.Pages).Shapes).Text!.Paragraphs;
+        Assert.All(paragraphs, p => Assert.Null(p.LineSpacing));
+        Assert.Contains(reader.Warnings, w => w.Contains("'0%'"));
+        Assert.Contains(reader.Warnings, w => w.Contains("'1cm'"));
     }
 
     [Fact]
@@ -288,6 +393,73 @@ public class LibreOfficeIntegrationTests
         using var pagesStream = zip.GetEntry("visio/pages/pages.xml")!.Open();
         Assert.Equal(expectedPages, XDocument.Load(pagesStream).Descendants(V + "Page").Count());
         Assert.NotEmpty(result.Warnings);
+    }
+
+    [LibreOfficeFact]
+    public async Task Written_text_keeps_its_font_and_size_when_libreoffice_reopens_it()
+    {
+        using var t = new TempDir();
+        var diagram = new Diagram();
+        var page = new Page { Name = "Page" };
+        var group = new Shape { Kind = ShapeKind.Group, Width = 2, Height = 1 };
+        var shape = new Shape { Width = 2, Height = 1, Text = new ShapeText() };
+        var paragraph = new TextParagraph();
+        paragraph.Runs.Add(new TextRun("Example", new CharStyle { Font = "Calibri", Size = 6.0 / 72 }));
+        shape.Text.Paragraphs.Add(paragraph);
+        group.Children.Add(shape);
+        page.Shapes.Add(group);
+        diagram.Pages.Add(page);
+        var source = Path.Combine(t.Path, "text.vsdx");
+        new VsdxWriter().Write(diagram, source);
+
+        using var runner = new SofficeRunner(SofficeLocator.Find()!);
+        var result = await runner.ConvertToOdgAsync(source, t.Path, TimeSpan.FromSeconds(60), default);
+
+        Assert.False(result.TimedOut, result.Output);
+        Assert.True(File.Exists(Path.Combine(t.Path, "text.odg")), result.Output);
+        var reopened = new OdgReader().Read(Path.Combine(t.Path, "text.odg"));
+        Assert.Contains(OdgReaderTests.AllShapes(reopened)
+                .Where(s => s.Text is not null)
+                .SelectMany(s => s.Text!.Paragraphs)
+                .SelectMany(p => p.Runs),
+            run => run.Text == "Example" && run.Style.Font == "Calibri"
+                && Math.Abs(run.Style.Size - 6.0 / 72) < 1e-6);
+    }
+
+    [LibreOfficeFact]
+    public async Task Imported_text_box_margins_reach_the_vsdx_shape_sheet()
+    {
+        using var t = new TempDir();
+        using var provider = new LibreOfficeProvider();
+        var target = Path.Combine(t.Path, "text.vsdx");
+
+        var result = await provider.ConvertAsync(new ConversionRequest(
+            TestData.Path("tdf76829-datetime-format.vsd"), target, new ConversionOptions()), default);
+
+        Assert.Equal(ConversionStatus.SucceededWithWarnings, result.Status);
+        using var zip = ZipFile.OpenRead(target);
+        using var pageStream = zip.GetEntry("visio/pages/page1.xml")!.Open();
+        var page = XDocument.Load(pageStream);
+        Assert.Contains(page.Descendants(V + "Shape"), shape =>
+        {
+            if (shape.Element(V + "Text")?.Value.Contains("Fertigstellungsphase III - Versuche", StringComparison.Ordinal) != true)
+                return false;
+            var cells = shape.Elements(V + "Cell")
+                .ToDictionary(c => (string)c.Attribute("N")!, c => c);
+            var expected = new Dictionary<string, double>
+            {
+                ["LeftMargin"] = 0.141 / 2.54,
+                ["RightMargin"] = 0.141 / 2.54,
+                ["TopMargin"] = 0.018 / 2.54,
+                ["BottomMargin"] = 0.141 / 2.54,
+            };
+            return expected.All(pair =>
+                cells.TryGetValue(pair.Key, out var cell)
+                && (string?)cell.Attribute("U") == "IN"
+                && double.TryParse(cell.Attribute("V")?.Value, System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var value)
+                && Math.Abs(value - pair.Value) < 1e-6);
+        });
     }
 
     [LibreOfficeFact]

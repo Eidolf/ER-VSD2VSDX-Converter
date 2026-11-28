@@ -31,6 +31,17 @@ public class GuiTests
     }
 
     [Fact]
+    public void Automatic_search_finds_a_libreoffice_subfolder_next_to_the_application()
+    {
+        using var temp = new TempDir();
+        var executable = OperatingSystem.IsWindows() ? "soffice.exe" : "soffice";
+        var appDirectory = Path.Combine(temp.Path, "app");
+        var expected = temp.File(Path.Combine("app", "libreoffice", "program", executable));
+
+        Assert.Equal(expected, SofficeLocator.FindFrom(null, null, appDirectory, string.Empty));
+    }
+
+    [Fact]
     public async Task Missing_selection_does_not_fall_back_to_another_installation()
     {
         using var temp = new TempDir();
@@ -100,6 +111,9 @@ public class GuiTests
                 var details = Assert.Single(controls.OfType<TextBox>(), x => AutomationProperties.GetName(x) == "Ergebnisdetails und Warnungen");
                 var start = Assert.Single(controls.OfType<Button>(), b => Equals(b.Content, "Konvertierung starten"));
                 var openReport = Assert.Single(controls.OfType<Button>(), b => Equals(b.Content, "Bericht öffnen"));
+                Assert.Contains(controls.OfType<Button>(), b => Equals(b.Content, "Installationshilfe"));
+                Assert.Contains(controls.OfType<Button>(), b => Equals(b.Content, "Offizielle LibreOffice-Downloads"));
+                Assert.Contains(controls.OfType<Button>(), b => Equals(b.Content, "Portable-Version-Hinweise"));
                 source.Text = "beispiel.vsd";
                 var app = (App)Application.Current!;
                 Assert.True(app.TryGetResource("AccentButtonBackground", ThemeVariant.Light, out var initial));

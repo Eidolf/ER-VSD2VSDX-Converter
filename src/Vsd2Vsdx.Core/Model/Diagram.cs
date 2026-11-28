@@ -88,6 +88,7 @@ public sealed record TextRun(string Text, CharStyle Style);
 public sealed class TextParagraph
 {
     public HAlign Align { get; set; } = HAlign.Center;
+    public double? LineSpacing { get; set; }
     public List<TextRun> Runs { get; } = [];
 }
 
@@ -95,6 +96,10 @@ public sealed class ShapeText
 {
     public List<TextParagraph> Paragraphs { get; } = [];
     public VAlign VerticalAlign { get; set; } = VAlign.Middle;
+    public double? LeftMargin { get; set; }
+    public double? RightMargin { get; set; }
+    public double? TopMargin { get; set; }
+    public double? BottomMargin { get; set; }
     public bool IsEmpty => Paragraphs.All(p => p.Runs.All(r => r.Text.Length == 0));
 }
 

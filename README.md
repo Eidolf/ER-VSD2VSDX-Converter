@@ -54,13 +54,16 @@ Dunkelmodus während der Sitzung gewechselt werden. Der Default ist
 
 LibreOffice wird beim Start und über „Automatisch suchen“ gesucht:
 Umgebungsvariable `VSD2VSDX_SOFFICE`, portable Ordner neben dem Programm,
-`PATH` und übliche Installationsorte. Alternativ eine vorhandene `soffice`-
-Datei oder einen Installations-/Portable-Ordner auswählen; die Auswahl gilt
-nur für die laufende Sitzung. Die Suche prüft die Dateiexistenz, nicht
-Version, Funktion oder Visio-Import. Fehlermeldungen bei der Konvertierung
-bleiben maßgeblich. Die Anwendung lädt nichts herunter und installiert nichts.
-LibreOffice muss bei Bedarf vom Benutzer selbst über eine vertrauenswürdige
-Bezugsquelle beschafft und installiert werden.
+`PATH`, übliche Installationsorte und (unter Windows) registrierte
+Installationspfade. Alternativ eine vorhandene `soffice`-Datei oder einen
+Installations-/Portable-Ordner auswählen; die Auswahl gilt nur für die
+laufende Sitzung. Bei fehlendem LibreOffice bietet die GUI Installationshilfe,
+einen Link zur offiziellen Download-Seite und portable Hinweise. Die Suche
+prüft die Dateiexistenz, nicht Version, Funktion oder Visio-Import. Es wird
+nichts heruntergeladen oder installiert. Getestete Versionen, erkannte Pfade,
+Texttreue-Befunde und die Machbarkeit eines optionalen lokalen Microsoft-
+Visio-Providers stehen in
+[Konvertierungsqualität und Provider-Bewertung](docs/CONVERSION_QUALITY_AND_PROVIDERS.md).
 
 Die GUI bietet derzeit keinen Abbruch laufender Konvertierungen und keine
 Einstellung für Konfliktstrategie, Berichtformat oder Workerzahl; dafür steht

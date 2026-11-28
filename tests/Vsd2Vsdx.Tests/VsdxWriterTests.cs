@@ -28,6 +28,10 @@ public class VsdxWriterTests
         g.Segments.Add(new ClosePath());
         box.Geometries.Add(g);
         var text = new ShapeText();
+        text.LeftMargin = 0.0555;
+        text.RightMargin = 0.0555;
+        text.TopMargin = 0.0555;
+        text.BottomMargin = 0.0555;
         var para = new TextParagraph();
         para.Runs.Add(new TextRun("Hallo Welt <&>", new CharStyle { Bold = true }));
         text.Paragraphs.Add(para);
@@ -103,9 +107,16 @@ public class VsdxWriterTests
     {
         using var zip = WriteToZip(SampleDiagram());
         var shape = Load(zip, "visio/pages/page1.xml").Descendants(V + "Shape").First();
+        Assert.Equal("0", (string?)shape.Attribute("TextStyle"));
+        var cells = shape.Elements(V + "Cell").ToDictionary(c => (string)c.Attribute("N")!, c => c);
 
         Assert.Equal("2", shape.Elements(V + "Cell").First(c => (string?)c.Attribute("N") == "PinX").Attribute("V")!.Value);
         Assert.Equal("0", shape.Elements(V + "Cell").First(c => (string?)c.Attribute("N") == "LayerMember").Attribute("V")!.Value);
+        Assert.Equal("IN", cells["LeftMargin"].Attribute("U")!.Value);
+        Assert.Equal("0.0555", cells["LeftMargin"].Attribute("V")!.Value);
+        Assert.Equal("0.0555", cells["RightMargin"].Attribute("V")!.Value);
+        Assert.Equal("0.0555", cells["TopMargin"].Attribute("V")!.Value);
+        Assert.Equal("0.0555", cells["BottomMargin"].Attribute("V")!.Value);
 
         var rows = shape.Descendants(V + "Row").Where(r => r.Attribute("T") is not null).ToList();
         Assert.Equal(["RelMoveTo", "RelLineTo", "RelLineTo", "RelCubBezTo", "RelLineTo"], rows.Select(r => r.Attribute("T")!.Value));

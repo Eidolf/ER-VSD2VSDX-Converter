@@ -47,7 +47,7 @@ public sealed class OdgReader
             _pictures[entry.FullName] = ms.ToArray();
         }
 
-        var content = LoadXml(zip, "content.xml") ?? throw new InvalidDataException("content.xml is missing; not an ODF drawing.");
+        var content = LoadXml(zip, "content.xml", preserveWhitespace: true) ?? throw new InvalidDataException("content.xml is missing; not an ODF drawing.");
         var styles = LoadXml(zip, "styles.xml");
         var meta = LoadXml(zip, "meta.xml");
 
@@ -91,13 +91,13 @@ public sealed class OdgReader
         return diagram;
     }
 
-    private static XDocument? LoadXml(ZipArchive zip, string name)
+    private static XDocument? LoadXml(ZipArchive zip, string name, bool preserveWhitespace = false)
     {
         var entry = zip.GetEntry(name);
         if (entry is null)
             return null;
         using var s = entry.Open();
-        return XDocument.Load(s);
+        return XDocument.Load(s, preserveWhitespace ? LoadOptions.PreserveWhitespace : LoadOptions.None);
     }
 
     private void CollectStyles(XDocument doc)
@@ -514,8 +514,14 @@ public sealed class OdgReader
     /// </summary>
     private static void SetText(Shape shape, ShapeText? text)
     {
-        if (text is not null && shape.Text is not null)
-            text.VerticalAlign = shape.Text.VerticalAlign;
+        if (text is not null && shape.Text is { } existing)
+        {
+            text.VerticalAlign = existing.VerticalAlign;
+            text.LeftMargin = existing.LeftMargin;
+            text.RightMargin = existing.RightMargin;
+            text.TopMargin = existing.TopMargin;
+            text.BottomMargin = existing.BottomMargin;
+        }
         shape.Text = text;
     }
 
@@ -589,6 +595,19 @@ public sealed class OdgReader
                 _ => VAlign.Middle,
             };
         }
+
+        var left = Length(Get(props, Fo + "padding-left") ?? Get(props, Fo + "padding"));
+        var right = Length(Get(props, Fo + "padding-right") ?? Get(props, Fo + "padding"));
+        var top = Length(Get(props, Fo + "padding-top") ?? Get(props, Fo + "padding"));
+        var bottom = Length(Get(props, Fo + "padding-bottom") ?? Get(props, Fo + "padding"));
+        if (left is not null || right is not null || top is not null || bottom is not null)
+        {
+            shape.Text ??= new ShapeText();
+            shape.Text.LeftMargin = left;
+            shape.Text.RightMargin = right;
+            shape.Text.TopMargin = top;
+            shape.Text.BottomMargin = bottom;
+        }
     }
 
     /// <summary>Flattens a style and its parents into one attribute lookup, nearest wins.</summary>
@@ -641,7 +660,8 @@ public sealed class OdgReader
 
         foreach (var p in paragraphs)
         {
-            var para = new TextParagraph { Align = ReadAlign((string?)p.Attribute(Text + "style-name")) };
+            NormalizeParagraphWhitespace(p);
+            var para = ReadParagraphStyle((string?)p.Attribute(Text + "style-name"));
 
             foreach (var node in p.Nodes())
             {
@@ -679,6 +699,57 @@ public sealed class OdgReader
         return result.Paragraphs.Count == 0 || result.IsEmpty ? null : result;
     }
 
+    private static void NormalizeParagraphWhitespace(XElement paragraph)
+    {
+        var values = new Dictionary<XText, System.Text.StringBuilder>();
+        System.Text.StringBuilder? pending = null;
+        var hasContent = false;
+
+        void FlushPending()
+        {
+            if (hasContent)
+                pending?.Append(' ');
+            pending = null;
+        }
+
+        void Visit(XElement element)
+        {
+            foreach (var node in element.Nodes())
+            {
+                if (node is XText text)
+                {
+                    var value = new System.Text.StringBuilder();
+                    values.Add(text, value);
+                    foreach (var c in text.Value)
+                    {
+                        if (c is ' ' or '\t' or '\r' or '\n')
+                            pending ??= value;
+                        else
+                        {
+                            FlushPending();
+                            value.Append(c);
+                            hasContent = true;
+                        }
+                    }
+                }
+                else if (node is XElement child)
+                {
+                    if (child.Name == Text + "s" || child.Name == Text + "tab" || child.Name == Text + "line-break")
+                    {
+                        FlushPending();
+                        hasContent = true;
+                    }
+                    else
+                        Visit(child);
+                }
+            }
+        }
+
+        Visit(paragraph);
+        foreach (var (node, value) in values)
+            node.Value = value.ToString();
+    }
+
     private static string ReadSpanText(XElement span)
     {
         var sb = new System.Text.StringBuilder();
@@ -698,12 +769,13 @@ public sealed class OdgReader
         return sb.ToString();
     }
 
-    private HAlign ReadAlign(string? styleName)
+    private TextParagraph ReadParagraphStyle(string? styleName)
     {
+        var paragraph = new TextParagraph();
         if (styleName is null || !_paragraphStyles.TryGetValue(styleName, out var style))
-            return HAlign.Center;
+            return paragraph;
         var props = ResolveChain(style, _paragraphStyles, Style + "paragraph-properties");
-        return Get(props, Fo + "text-align") switch
+        paragraph.Align = Get(props, Fo + "text-align") switch
         {
             "start" or "left" => HAlign.Left,
             "end" or "right" => HAlign.Right,
@@ -711,6 +783,19 @@ public sealed class OdgReader
             "center" => HAlign.Center,
             _ => HAlign.Center,
         };
+
+        if (Get(props, Fo + "line-height") is { } lineHeight && lineHeight != "normal")
+        {
+            var value = lineHeight.Trim();
+            if (value.EndsWith('%')
+                && double.TryParse(value.AsSpan(0, value.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture, out var percent)
+                && double.IsFinite(percent) && percent > 0)
+                paragraph.LineSpacing = percent / 100;
+            else
+                _warnings.Add($"Paragraph line height '{lineHeight}' is not supported and was not preserved.");
+        }
+
+        return paragraph;
     }
 
     private CharStyle ReadCharStyle(string? styleName)
