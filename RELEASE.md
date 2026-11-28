@@ -2,7 +2,7 @@
 title: "Testveröffentlichungen und Stable-Releases"
 schema_version: "1.0"
 version: "0.1.0"
-last_updated: "2026-11-27T19:05:37Z"
+last_updated: "2026-11-27T23:37:28Z"
 tier: 2
 ai_usage: "selective"
 status: "draft"
@@ -37,10 +37,12 @@ freigabefähiges Beispiel.
 - Nightly verwendet den nächsten Stable-Kandidaten anhand der Stable-Tags im
   aktuellen UTC-Monat. Der UTC-Zeitstempel plus Actions-Laufnummer ist
   eindeutig; Nightlies erhöhen oder verbrauchen keine Stable-Version.
-- Vor externer Verteilung muss eine genehmigte Projektlizenz und die
-  Drittanbieter-/Testdaten-Lizenzprüfung vorliegen. Der Workflow blockiert
-  Nightly- und Stable-Releases, solange keine nichtleere `LICENSE` vorhanden
-  ist; das Vorhandensein der Datei allein ist keine rechtliche Freigabe.
+- Projektcode, Dokumentation und Projektassets stehen unter MIT. Nightly-ZIPs
+  enthalten Lizenztexte und Hinweise zu den mitgelieferten Komponenten; die
+  frühere Lizenzdatei-Blockade für Nightlies ist aufgehoben.
+- Stable-Releases behalten unverändert ihren Lizenzdatei-Preflight und ihre
+  übrigen Regeln. Eine nichtleere `LICENSE` allein ersetzt keine Prüfung der
+  Rechtekette oder der Drittanbieterbedingungen.
 
 Artifacts werden im abgeschlossenen Workflow unter **Summary → Artifacts**
 heruntergeladen. ZIP entpacken und die ausführbare Datei starten. Für eine

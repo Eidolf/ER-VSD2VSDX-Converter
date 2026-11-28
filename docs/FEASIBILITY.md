@@ -2,7 +2,7 @@
 title: "ER-VSD2VSDX-Converter: Machbarkeitsbericht"
 schema_version: "1.0"
 version: "0.2.0"
-last_updated: "2026-11-27T19:05:37Z"
+last_updated: "2026-11-27T23:37:28Z"
 tier: 2
 ai_usage: "selective"
 status: "draft"
@@ -11,8 +11,9 @@ status: "draft"
 # ER-VSD2VSDX-Converter: Phase 1 Feasibility Report
 
 Date: 2026-11-27
-Status: Historical feasibility analysis. Option C was subsequently selected;
-the project license and distribution rights remain unresolved.
+Status: Historical feasibility analysis written before the license decision.
+Option C was subsequently selected; at the time, the project license and
+distribution rights remained unresolved. See the status update at the end.
 
 ## 1. Summary
 
@@ -126,3 +127,19 @@ project. **Technology choice depends on that decision:**
 - VBA macros and ActiveX controls are not converted to working equivalents.
 - Embedded OLE objects (DWG, Excel) are kept as preview images at best.
 - The current route writes a `.vsdx` package, but its validity and visual equivalence in Microsoft Visio are **not established**. The fixture-level ODG observations above do not prove end-to-end VSDX compatibility.
+
+## License status update (2026-11-27)
+
+The project has since adopted MIT for its project code, documentation, and
+assets. This does not relicense third-party material. The libvisio fixtures
+and derived ODG test file are identified separately as MPL-2.0 in
+`tests/Vsd2Vsdx.Tests/Data/`; Serilog dependencies are Apache-2.0. LibreOffice
+is external to the application package, and Aspose is not integrated or
+included. The self-contained .NET runtime's own license and third-party
+notices are included with runtime ZIPs.
+
+No repository-documented license incompatibility with MIT was identified.
+The checkout does not establish contributor or asset ownership, so this
+decision is not independent proof of a complete rights chain. Nightly
+publication is no longer blocked by the previously missing project license;
+stable-release rules are unchanged.

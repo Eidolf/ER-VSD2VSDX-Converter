@@ -2,7 +2,7 @@
 title: "ER-VSD2VSDX-Converter"
 schema_version: "1.0"
 version: "0.1.0"
-last_updated: "2026-11-27T19:05:37Z"
+last_updated: "2026-11-27T23:37:28Z"
 tier: 2
 ai_usage: "selective"
 status: "draft"
@@ -52,8 +52,8 @@ Ausgabe und den Bericht vor jeder Verwendung.
 
 - [Build-Anleitung](BUILD.md): Tests, Plattformen und Paketvoraussetzungen.
 - [Release-Anleitung](RELEASE.md): CalVer-Tags, Nightly- und Stable-Regeln.
-- GitHub Actions erzeugt ZIPs mit genau einer ausführbaren Datei pro
-  Runtime-ID.
+- GitHub Actions erzeugt ZIPs mit genau einer ausführbaren Datei sowie
+  Lizenzhinweisen pro Runtime-ID.
 - Das Logo ist in diesem README sichtbar und als Icon in die Windows-CLI-
   ausführbare Datei eingebettet. Linux-CLI-Pakete haben kein grafisches Fenster.
 - Zum Prüfzeitpunkt (27.11.2026) sind weder ein Remote noch ein erfolgreicher
@@ -61,8 +61,17 @@ Ausgabe und den Bericht vor jeder Verwendung.
 
 ## Lizenz und Weitergabe
 
-Im Repository ist keine Projektlizenz hinterlegt. Rechte an Projektcode,
-Abhängigkeiten und Testdaten sind nicht vollständig geprüft. Vor der Klärung
-keine Open-Source-Lizenz oder allgemeine Weitergabefreigabe annehmen. Der
-Workflow blockiert GitHub-Releases, solange keine Projektlizenzdatei vorliegt;
-das ersetzt keine Rechteprüfung.
+Projektcode, Projektdokumentation und Projektassets stehen unter MIT; siehe
+[`LICENSE`](LICENSE). Die MIT-Lizenz erstreckt sich nicht auf separat
+lizenzierte Drittanbieterkomponenten oder Testdaten. Die libvisio-Fixtures
+stehen laut Upstream unter MPL-2.0 und sind nur Testmaterial; NuGet-
+Abhängigkeiten und Laufzeitkomponenten behalten ihre jeweiligen Lizenzen.
+Einzelheiten stehen in [Third-party notices](THIRD-PARTY-NOTICES.md) und der
+[Fixture-Dokumentation](tests/Vsd2Vsdx.Tests/Data/README.md). Die Nightly-ZIPs
+enthalten zusätzliche Lizenztexte für die gebündelten Apache-2.0- und
+.NET-Komponenten.
+
+LibreOffice/libvisio und Aspose werden nicht mitgeliefert. Die Lizenzdatei
+dokumentiert die Projektlizenz, ist aber kein Nachweis einer vollständigen
+Rechtekette für Beiträge oder Marken/Logos;
+diese muss der Rechteinhaber außerhalb des reinen Checkout-Inhalts bestätigen.

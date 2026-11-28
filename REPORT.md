@@ -2,7 +2,7 @@
 title: "Projekt-Audit: ER-VSD2VSDX-Converter"
 schema_version: "1.0"
 version: "0.2.0"
-last_updated: "2026-11-27T19:05:37Z"
+last_updated: "2026-11-27T23:37:28Z"
 tier: 2
 ai_usage: "selective"
 status: "draft"
@@ -444,10 +444,11 @@ verifiziert.
 README, AGENTS, CHANGELOG, Architektureinstieg und Dokumentationsmetadaten sind
 ergänzt. Das Logo ist in README und Windows-Executable-Icon eingebunden. Die
 17 Dateien aus der Feasibility-Untersuchung sind Upstream-Testfixtures, keine
-repräsentative Anwenderstichprobe. Projektlizenz, Drittanbieterrechte,
-Realdaten, Visio-Öffnungstests und .NET-Upgrade bleiben offen. Nightly- und
-Stable-Releasejobs sind bis zur Lizenzklärung im Workflow blockiert. Mangels
-Git-Remote wurden Commit, Push und Nightly-Publikation nicht durchgeführt.
+repräsentative Anwenderstichprobe. Zum damaligen Auditzeitpunkt waren
+Projektlizenz und Drittanbieterrechte offen; Realdaten, Visio-Öffnungstests
+und .NET-Upgrade bleiben weiterhin offen. Nightly- und Stable-Releasejobs
+waren bis zur Lizenzklärung blockiert. Mangels Git-Remote wurden Commit, Push
+und Nightly-Publikation nicht durchgeführt.
 
 Lokale Verifikation: **92/92 .NET-Tests** und **4/4** Versionsberechnungstests
 bestanden; actionlint akzeptiert den Workflow. Für alle vier Runtime IDs
@@ -456,3 +457,21 @@ ein libvisio-Testfixture wurde mit dem erwarteten Warn-Exit-Code 5 konvertiert,
 die Quelldatei blieb byte-identisch und das VSDX-Paket war als ZIP lesbar.
 Diese Ergebnisse ersetzen keine nativen ARM64-/Windows-Lauftests oder
 Microsoft-Visio-Öffnungstests.
+
+## 15. Lizenzstatus-Update (27. November 2026)
+
+Der spätere Lizenzentscheid ist in [`LICENSE`](LICENSE) dokumentiert:
+Projektcode, Projektdokumentation und Projektassets stehen unter MIT. Die
+produktiven NuGet-Abhängigkeiten Serilog/Console/File sind laut
+Paketmetadaten Apache-2.0. Runtime-Pakete enthalten die Lizenz- und
+Drittanbieterhinweise der verwendeten .NET-Runtime sowie die Apache-2.0-Lizenz.
+
+Die drei VSD-Fixtures stammen laut ihrer [Daten-README](tests/Vsd2Vsdx.Tests/Data/README.md)
+aus der libvisio-Testsuite und stehen unter MPL-2.0; das erzeugte ODG bleibt
+abgeleitetes Testmaterial. Diese Dateien werden nicht in den Anwendungs-ZIPs
+mitgeliefert. LibreOffice ist extern, Aspose weder integriert noch enthalten.
+Damit ist kein im aktuellen Repository dokumentierter Widerspruch zu MIT
+erkennbar. Die Rechtekette der eigenen Beiträge und Assets lässt sich aus
+diesem Checkout jedoch nicht beweisen und muss vom Rechteinhaber bestätigt
+werden. Nightly wird nicht länger wegen einer fehlenden `LICENSE` blockiert;
+die Stable-Release-Regeln wurden nicht geändert.

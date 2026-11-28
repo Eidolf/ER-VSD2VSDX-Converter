@@ -1,0 +1,11 @@
+Third-party components distributed with VSD2VSDX
+
+Serilog 4.4.0, Serilog.Sinks.Console 6.1.1, and Serilog.Sinks.File 7.0.0
+are copyright Serilog Contributors and licensed under the Apache License,
+Version 2.0. The license text is provided in LICENSE-APACHE-2.0.txt.
+
+The self-contained .NET runtime components are licensed under the terms
+identified in LICENSE-DOTNET.txt. Additional attribution and license notices
+for those components are in THIRD-PARTY-NOTICES-DOTNET.txt.
+
+The libvisio test fixtures are not part of this application package.

@@ -132,6 +132,50 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
 
+      - name: Include license notices (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          RID: ${{ matrix.rid }}
+        run: |
+          $runtimeRoot = Join-Path $env:USERPROFILE ".nuget\packages\microsoft.netcore.app.runtime.$env:RID"
+          if (-not (Test-Path $runtimeRoot)) {
+            throw "Runtime package for $env:RID was not restored: $runtimeRoot"
+          }
+          $runtimePack = Get-ChildItem $runtimeRoot -Directory |
+            Sort-Object { [version]$_.Name } -Descending |
+            Select-Object -First 1
+          if (-not $runtimePack) {
+            throw "No .NET runtime pack version found for $env:RID."
+          }
+          Copy-Item LICENSE publish/LICENSE-PROJECT.txt
+          Copy-Item LICENSES/Apache-2.0.txt publish/LICENSE-APACHE-2.0.txt
+          Copy-Item THIRD-PARTY-NOTICES.txt publish/THIRD-PARTY-NOTICES.txt
+          Copy-Item (Join-Path $runtimePack.FullName "LICENSE.TXT") publish/LICENSE-DOTNET.txt
+          Copy-Item (Join-Path $runtimePack.FullName "THIRD-PARTY-NOTICES.TXT") publish/THIRD-PARTY-NOTICES-DOTNET.txt
+
+      - name: Include license notices (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          RID: ${{ matrix.rid }}
+        run: |
+          runtime_root="$HOME/.nuget/packages/microsoft.netcore.app.runtime.$RID"
+          if [[ ! -d "$runtime_root" ]]; then
+            echo "::error::Runtime package for $RID was not restored: $runtime_root"
+            exit 1
+          fi
+          runtime_pack="$(find "$runtime_root" -mindepth 1 -maxdepth 1 -type d -print | sort -V | tail -n 1)"
+          if [[ -z "$runtime_pack" ]]; then
+            echo "::error::No .NET runtime pack version found for $RID."
+            exit 1
+          fi
+          cp LICENSE publish/LICENSE-PROJECT.txt
+          cp LICENSES/Apache-2.0.txt publish/LICENSE-APACHE-2.0.txt
+          cp THIRD-PARTY-NOTICES.txt publish/THIRD-PARTY-NOTICES.txt
+          cp "$runtime_pack/LICENSE.TXT" publish/LICENSE-DOTNET.txt
+          cp "$runtime_pack/THIRD-PARTY-NOTICES.TXT" publish/THIRD-PARTY-NOTICES-DOTNET.txt
+
       - name: Create ZIP (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -144,13 +188,35 @@ jobs:
           if (-not (Test-Path $executable)) {
             throw "Published executable not found: $executable"
           }
+          $licenseFiles = @(
+            (Join-Path $PWD "publish\LICENSE-PROJECT.txt"),
+            (Join-Path $PWD "publish\LICENSE-APACHE-2.0.txt"),
+            (Join-Path $PWD "publish\THIRD-PARTY-NOTICES.txt"),
+            (Join-Path $PWD "publish\LICENSE-DOTNET.txt"),
+            (Join-Path $PWD "publish\THIRD-PARTY-NOTICES-DOTNET.txt")
+          )
+          foreach ($file in $licenseFiles) {
+            if (-not (Test-Path $file)) {
+              throw "License notice not found: $file"
+            }
+          }
           $archive = Join-Path $PWD "artifacts\vsd2vsdx-$env:APP_VERSION-$env:RID.zip"
-          Compress-Archive -LiteralPath $executable -DestinationPath $archive -CompressionLevel Optimal
+          $packageFiles = @($executable) + $licenseFiles
+          Compress-Archive -LiteralPath $packageFiles -DestinationPath $archive -CompressionLevel Optimal
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $zip = [System.IO.Compression.ZipFile]::OpenRead($archive)
           try {
-            if ($zip.Entries.Count -ne 1) {
-              throw "Expected exactly one executable in the ZIP."
+            $entries = @($zip.Entries | ForEach-Object { $_.FullName } | Sort-Object)
+            $expected = @(
+              "${{ matrix.executable }}",
+              "LICENSE-PROJECT.txt",
+              "LICENSE-APACHE-2.0.txt",
+              "THIRD-PARTY-NOTICES.txt",
+              "LICENSE-DOTNET.txt",
+              "THIRD-PARTY-NOTICES-DOTNET.txt"
+            ) | Sort-Object
+            if (($entries -join "`n") -ne ($expected -join "`n")) {
+              throw "ZIP must contain the executable and all five license notice files."
             }
           }
           finally {
@@ -173,15 +239,27 @@ jobs:
           from pathlib import Path
           from zipfile import ZIP_DEFLATED, ZipFile
 
-          source = Path("publish") / os.environ["EXECUTABLE"]
+          names = [
+              os.environ["EXECUTABLE"],
+              "LICENSE-PROJECT.txt",
+              "LICENSE-APACHE-2.0.txt",
+              "THIRD-PARTY-NOTICES.txt",
+              "LICENSE-DOTNET.txt",
+              "THIRD-PARTY-NOTICES-DOTNET.txt",
+          ]
+          sources = [Path("publish") / name for name in names]
+          for source in sources:
+              if not source.is_file():
+                  raise FileNotFoundError(f"Package input not found: {source}")
           archive = Path("artifacts") / f"vsd2vsdx-{os.environ['APP_VERSION']}-{os.environ['RID']}.zip"
           with ZipFile(archive, "w", compression=ZIP_DEFLATED) as zipped:
-              zipped.write(source, arcname=source.name)
+              for source in sources:
+                  zipped.write(source, arcname=source.name)
           with ZipFile(archive) as zipped:
-              assert zipped.namelist() == [source.name], "ZIP must contain only the executable"
+              assert sorted(zipped.namelist()) == sorted(names), "ZIP must contain the executable and all license notice files"
           PY
 
-      - name: Upload executable ZIP
+      - name: Upload licensed runtime ZIP
         uses: actions/upload-artifact@v4
         with:
           name: vsd2vsdx-${{ needs.version.outputs.value }}-${{ matrix.rid }}
@@ -328,14 +406,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
-
-      - name: Require a project license before distribution
-        shell: bash
-        run: |
-          if [[ ! -s LICENSE ]]; then
-            echo "::error::Nightly publication blocked: add the approved project LICENSE and complete the required rights review before distributing binaries."
-            exit 1
-          fi
 
       - name: Download runtime ZIPs from this main build
         uses: actions/download-artifact@v4

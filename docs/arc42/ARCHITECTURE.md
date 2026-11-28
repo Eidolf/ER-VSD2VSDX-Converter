@@ -2,7 +2,7 @@
 title: "Architektureinstieg"
 schema_version: "1.0"
 version: "0.1.0"
-last_updated: "2026-11-27T19:05:37Z"
+last_updated: "2026-11-27T23:37:28Z"
 tier: 2
 ai_usage: "selective"
 status: "draft"
@@ -46,7 +46,10 @@ Cross-Publish, nicht nativ validiert. LibreOffice wird nicht gebündelt.
 - Eine ZIP-lesbare VSDX-Ausgabe belegt nicht, dass Visio sie korrekt öffnet.
 - Plugins sind ausführbarer Code ohne Prozessisolation.
 - .NET 8 hat das Supportende erreicht.
-- Projektlizenz, Drittanbieterpflichten und Rechte zur Weitergabe sind offen.
+- Projektcode, Dokumentation und Projektassets stehen unter MIT; Testdaten
+  und Drittanbieterkomponenten behalten separate Lizenzen. Die
+  Rechteinhaberschaft der Beiträge kann aus dem Checkout allein nicht
+  nachgewiesen werden.
 - Reale Anwenderdateien, repräsentativer Referenzkorpus und unabhängige
   Microsoft-Visio-Tests fehlen.
 

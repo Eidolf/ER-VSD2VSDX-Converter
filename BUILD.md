@@ -2,7 +2,7 @@
 title: "Build und CI"
 schema_version: "1.0"
 version: "0.1.0"
-last_updated: "2026-11-27T19:05:37Z"
+last_updated: "2026-11-27T23:37:28Z"
 tier: 2
 ai_usage: "selective"
 status: "draft"
@@ -30,10 +30,11 @@ dotnet publish src/Vsd2Vsdx.Cli/Vsd2Vsdx.Cli.csproj \
   --output publish/linux-x64
 ```
 
-Für Windows x64, Windows ARM64 und Linux ARM64 den Runtime Identifier (`--runtime`)
-auf `win-x64`, `win-arm64` beziehungsweise `linux-arm64` setzen. Die Workflow-
-ZIPs enthalten ausschließlich die jeweilige ausführbare Datei; Debugsymbole
-und Buildausgaben werden nicht in das ZIP aufgenommen.
+Für Windows x64, Windows ARM64 und Linux ARM64 den Runtime Identifier
+(`--runtime`) auf `win-x64`, `win-arm64` beziehungsweise `linux-arm64` setzen.
+Die Workflow-ZIPs enthalten jeweils die ausführbare Datei und zugehörige
+Lizenzhinweise. Debugsymbole und sonstige Buildausgaben werden nicht in das
+ZIP aufgenommen.
 
 ## GitHub Actions
 
@@ -42,8 +43,10 @@ läuft bei Pull Requests, Pushes und manuellem Start. Tests laufen auf Linux
 und Windows x64. Auf Linux installiert CI LibreOffice, damit die
 Konvertierungs-Integrationstests tatsächlich ausgeführt und nicht übersprungen
 werden. Ein fehlgeschlagener Test blockiert das Packaging. Pushes auf `main`
-erzeugen zusätzlich ein GitHub-Nightly-Pre-Release, sofern die Lizenzprüfung
-besteht. Der abschließende Status-Check weist Tests, Versionierung, ZIPs und
+erzeugen zusätzlich ein GitHub-Nightly-Pre-Release. Die frühere
+Lizenzdatei-Blockade für Nightlies ist aufgehoben; die ZIPs enthalten die
+Projektlizenz und Lizenzhinweise der gebündelten Komponenten. Der abschließende
+Status-Check weist Tests, Versionierung, ZIPs und
 den für den Trigger erforderlichen Release-Schritt in der GitHub-Actions-
 Zusammenfassung eindeutig aus. Die Stable-/Nightly-Versionsberechnung wird
 zusätzlich durch `scripts/test_release_version.py` geprüft.
@@ -66,10 +69,11 @@ GitHub-Actions-Artifact hoch. Artifacts sind 30 Tage verfügbar. Bei Pushes auf
 `main` werden die vier ZIPs zusätzlich als Nightly-Pre-Release veröffentlicht;
 der stabile Kandidat wird aus Stable-Tags ermittelt, nicht aus früheren
 Nightlies. Pull-Request- und sonstige Branch-CI-Pakete sind temporäre
-Actions-Artifacts. Vor Nightly- oder Stable-Verteilung verlangt der Workflow
-eine nichtleere `LICENSE`; diese Dateiprüfung ersetzt keine Rechte- oder
-Drittanbieter-Lizenzprüfung. Bis eine freigegebene Lizenz vorliegt, sind die
-Releasejobs absichtlich blockiert.
+Actions-Artifacts. Stable-Verteilung verlangt weiterhin eine nichtleere
+`LICENSE`; diese Dateiprüfung ersetzt keine Prüfung der Rechtekette oder
+Drittanbieterbedingungen. Für jedes Runtime-Paket werden die MIT-
+Projektlizenz, die Apache-2.0-Lizenz der Serilog-Pakete und die
+Lizenz-/Hinweisdateien aus dem verwendeten .NET-Runtime-Pack beigelegt.
 
 Veröffentlichte Pakete erhalten ihre Version aus dem Stable-Git-Tag oder dem
 für `main` ermittelten Nightly-Kandidaten. Lokale Entwicklungsbuilds verwenden
