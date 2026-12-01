@@ -13,8 +13,10 @@ status: "draft"
 ![VSD2VSDX project logo](assets/vsd2vsdx-logo.png)
 
 Desktop- und CLI-Prototyp zur Konvertierung älterer Visio-`VSD`-Zeichnungen nach `VSDX`.
-Die erste Testveröffentlichung soll reale Dateien, Qualitätsverluste und
-Kompatibilitätsprobleme erfassen. Sie ist **keine Produktionsfreigabe**.
+Der Auto-Modus bevorzugt auf Windows einen lokal installierten Visio-Provider
+und verwendet andernfalls LibreOffice. Der Visio-Weg ist fuer zentrale
+Migrationen vorgesehen; Endanwender ohne Visio koennen LibreOffice verwenden.
+Das Projekt ist **keine Produktionsfreigabe**.
 
 ## Qualitätsstatus
 
@@ -35,9 +37,16 @@ offene Risiken.
 
 ## Nutzung
 
-Für den Betrieb wird LibreOffice mit Visio-Import benötigt. Die Pakete sind
-self-contained und benötigen keine installierte .NET-Runtime; LibreOffice und
-die erforderlichen Linux-Systembibliotheken werden **nicht** mitgeliefert.
+Für den Betrieb wird entweder Microsoft Visio Desktop auf Windows oder
+LibreOffice mit Visio-Import benötigt. Die Pakete sind self-contained und
+benötigen keine installierte .NET-Runtime; Visio, LibreOffice und die
+erforderlichen Linux-Systembibliotheken werden **nicht** mitgeliefert.
+
+Der Microsoft-Visio-Provider benötigt eine aktivierte lokale Desktoplizenz
+und Windows PowerShell 5.1. Er ist fuer kontrollierte
+Administrator-Migrationen gedacht, nicht fuer unbeaufsichtigte Serverdienste.
+Einzelheiten zu Prioritaet, Betrieb, bekannten Grenzen und Testresultaten
+stehen in [VISIO_PROVIDER.md](VISIO_PROVIDER.md).
 
 ### Grafische Oberfläche
 
@@ -60,10 +69,11 @@ Installations-/Portable-Ordner auswählen; die Auswahl gilt nur für die
 laufende Sitzung. Bei fehlendem LibreOffice bietet die GUI Installationshilfe,
 einen Link zur offiziellen Download-Seite und portable Hinweise. Die Suche
 prüft die Dateiexistenz, nicht Version, Funktion oder Visio-Import. Es wird
-nichts heruntergeladen oder installiert. Getestete Versionen, erkannte Pfade,
-Texttreue-Befunde und die Machbarkeit eines optionalen lokalen Microsoft-
-Visio-Providers stehen in
-[Konvertierungsqualität und Provider-Bewertung](docs/CONVERSION_QUALITY_AND_PROVIDERS.md).
+nichts heruntergeladen oder installiert. Die LibreOffice-Qualitätsbefunde
+stehen in
+[Konvertierungsqualität und Provider-Bewertung](docs/CONVERSION_QUALITY_AND_PROVIDERS.md);
+Visio-Version, Betriebsstatus und Testresultate stehen in
+[VISIO_PROVIDER.md](VISIO_PROVIDER.md).
 
 Die GUI bietet derzeit keinen Abbruch laufender Konvertierungen und keine
 Einstellung für Konfliktstrategie, Berichtformat oder Workerzahl; dafür steht

@@ -32,7 +32,7 @@ public sealed class CliParseException(string message) : Exception(message);
 public static class CliParser
 {
     public const string Usage = """
-        vsd2vsdx - convert legacy Visio .vsd files to .vsdx (no Visio required)
+        vsd2vsdx - convert legacy Visio .vsd files to .vsdx (Visio preferred when available)
 
         Usage:
           vsd2vsdx convert <file|pattern>... [options]

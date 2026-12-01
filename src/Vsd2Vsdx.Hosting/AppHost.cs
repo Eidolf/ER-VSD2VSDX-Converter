@@ -3,6 +3,7 @@ using Serilog.Core;
 using Serilog.Events;
 using Vsd2Vsdx.Core.Conversion;
 using Vsd2Vsdx.Providers.LibreOffice;
+using Vsd2Vsdx.Providers.Visio;
 
 namespace Vsd2Vsdx.Hosting;
 
@@ -57,12 +58,13 @@ public static class AppHost
     }
 
     /// <summary>
-    /// Registers the built-in LibreOffice provider and any plugins (e.g. a separately
+    /// Registers the built-in Visio and LibreOffice providers and any plugins (e.g. a separately
     /// installed, separately licensed Aspose plugin). Plugin errors are logged, never fatal.
     /// </summary>
     public static ProviderRegistry CreateRegistry(ILogger log, string? sofficePath = null, string? pluginDirectory = null)
     {
         var registry = new ProviderRegistry();
+        registry.Register(new VisioProvider());
         registry.Register(new LibreOfficeProvider(sofficePath));
 
         var plugins = PluginLoader.LoadFrom(pluginDirectory ?? PluginDirectory);
@@ -98,7 +100,8 @@ public static class AppHost
                 log.Information("Skipped {Source}: {Reason}", r.SourcePath, r.ErrorMessage);
                 break;
             default:
-                log.Error("Failed {Source}: [{Kind}] {Error}", r.SourcePath, r.ErrorKind, r.ErrorMessage);
+                log.Error("Failed {Source} after {Seconds:0.0}s: [{Kind}] {Error}",
+                    r.SourcePath, r.Duration.TotalSeconds, r.ErrorKind, r.ErrorMessage);
                 break;
         }
     }

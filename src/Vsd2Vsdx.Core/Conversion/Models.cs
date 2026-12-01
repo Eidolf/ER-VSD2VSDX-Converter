@@ -42,6 +42,7 @@ public enum ConversionErrorKind
     Cancelled,
     Unknown,
     InvalidTarget,
+    ComError,
 }
 
 public sealed record ConversionOptions

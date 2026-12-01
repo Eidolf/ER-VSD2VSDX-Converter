@@ -123,6 +123,7 @@ public static class Program
                 log.Error("{Message}", ex.Message);
                 return ExitCodes.NoProvider;
             }
+            log.Information("Selected provider {Provider}: {Availability}", provider.Id, provider.CheckAvailability().Detail);
 
             var recursive = options.Command == Command.ConvertFolder && options.Recursive;
             void OnScanError(string path, Exception ex) => log.Warning("Cannot read {Path}: {Error}", path, ex.Message);

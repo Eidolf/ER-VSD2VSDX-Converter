@@ -10,6 +10,13 @@ status: "active"
 
 # Konvertierungsqualität und Provider-Bewertung
 
+Der aktuelle Stand zur Windows-/Visio-Referenz einschließlich offener
+Prüfungen steht in
+[Windows- und Visio-Qualitätsanalyse](WINDOWS_VISIO_QUALITY_ANALYSIS.md).
+Die neuere Untersuchung des laufenden UNO-Modells und der separate,
+noch nicht erfolgreich end-to-end getestete Visio-Skriptprototyp stehen in
+[UNO-Importmodell und experimenteller Visio-Prototyp](VISIO_PROTOTYPE_AND_UNO_ANALYSIS.md).
+
 ## LibreOffice-Erkennung und Installation
 
 Die Anwendung installiert oder lädt LibreOffice nicht selbst. Der Status
@@ -44,9 +51,10 @@ Start bzw. bei der Konvertierung.
 | Version | Plattform/Prüfung | Ergebnis |
 |---|---|---|
 | 24.2.7.2 (Build 420) | Linux; ODG-Testfixture, Integrationstests und erneuter Import der `Visio11PlanWithDimensions.vsd`-Fixture | Import nach ODG beobachtet; bekannte Verluste und die in diesem Dokument beschriebene Textbox-Padding-Korrektur reproduziert |
+| 26.2.4.2 Portable | Windows; zwei reale VSD-Dateien, ODG- und UNO-Modellanalyse | Connector-Beziehungen und originale Layer bereits im geprüften UNO-Modell nicht als solche vorhanden; Details im neueren Bericht |
 
-Es gibt keinen Testnachweis für weitere LibreOffice-Versionen, Windows/macOS
-Versionen oder Portable Builds. Das ist keine Aussage, dass andere Versionen
+Es gibt keinen Testnachweis für weitere LibreOffice-Versionen oder macOS.
+Das ist keine Aussage, dass andere Versionen
 nicht funktionieren; deren Verhalten ist hier nicht verifiziert.
 
 ## Text- und Layoutanalyse
@@ -117,96 +125,37 @@ konkrete Anwenderdatei ist ein reproduzierbarer Vorher-/Nachher-Vergleich
 in Microsoft Visio mit derselben Datei und denselben installierten Fonts
 erforderlich.
 
-## Optionaler Microsoft-Visio-Provider: Machbarkeit
+## Microsoft-Visio-Provider
 
-Ein zusätzlicher Windows-Provider über Visios lokale COM-Automatisierung ist
-technisch plausibel: COM kann über die registrierte Visio-Anwendung (ProgID
-`Visio.Application`) gestartet, ein VSD-Dokument geöffnet und per Visios
-`SaveAs`/`SaveAsEx` als VSDX gespeichert werden. Das kann als separater
-`IConversionProvider` umgesetzt werden; der aktuelle Provider-Vertrag und die
-GUI-Auswahl erlauben eine optionale Registrierung. Eine feste Aspose-
-Abhängigkeit ist dafür nicht erforderlich. Dieser Provider ist derzeit
-**nicht implementiert und nicht getestet**. Die Versions-/SKU-Einschätzung
-bezieht sich auf die Verfügbarkeit einer lokalen Windows-Desktopanwendung,
-nicht auf einen Test dieses Checkouts:
+Der Microsoft-Visio-Provider ist als `IConversionProvider` integriert und im
+Auto-Modus hoeher priorisiert als LibreOffice. Er startet pro Datei eine
+eigene, serielle STA-COM-Worker-Instanz, speichert eine Quelldateikopie als
+VSDX, oeffnet die Ausgabe in Visio erneut und prueft das Paket vor der
+Veroeffentlichung. Erkennung, Administration, Lizenz, Fehler- und
+Prozessbehandlung sowie die dateibezogenen Testresultate stehen in
+[VISIO_PROVIDER.md](../VISIO_PROVIDER.md).
 
-| Visio-Produkt | COM-Provider-Einschätzung | Prüfstatus |
-|---|---|---|
-| Visio 2016 | Erwartbar über die installierte Visio-COM-Serverregistrierung | Nicht auf Visio getestet |
-| Visio 2019 | Erwartbar über die installierte Visio-COM-Serverregistrierung | Nicht auf Visio getestet |
-| Visio LTSC | Erwartbar, sofern die Desktopanwendung installiert und COM registriert ist | Nicht auf Visio getestet |
-| Visio Plan 2 | Erwartbar mit installierter Visio-Desktopanwendung und aktiver Lizenz; der Webzugriff allein stellt keine lokale COM-Anwendung bereit | Nicht auf Visio getestet |
+Die frueheren Referenzmessungen bleiben als Vergleichsbasis nuetzlich, sind
+aber kein Messwert der neuen Provider-Ausgabe: In den beiden manuell
+gespeicherten Referenzpaketen wurden 47 `Connect`-Endpunktdatensaetze,
+Original-Layer und Master-Property-Definitionen gezaehlt. Die frueheren
+LibreOffice-Projektpakete enthielten 0 `Connect`-Zeilen, je einen
+`layout`-Layer und keine Master-Property-Parts. Der Vergleich belegt den
+Unterschied dieser vier Pakete, nicht die Vollstaendigkeit des Visio-Providers
+oder die Erhaltung jedes VSD-Originals.
 
-### Chancen und Qualitätsgewinn
+Der Visio-Provider verlangt Windows, eine lokal aktivierte Visio-
+Desktopanwendung, COM und Windows PowerShell 5.1. Auto-Modus faellt auf
+LibreOffice zurueck, wenn Visio bei der Erkennung nicht verfuegbar ist; ein
+Fehler waehrend einer Visio-Konvertierung wird dagegen nicht stillschweigend
+mit LibreOffice wiederholt. Office-COM-Automatisierung ist nicht fuer einen
+unbeaufsichtigten Server-/Dienstbetrieb vorgesehen. Visio-Lizenz und
+Microsoft-Nutzungsrechte werden nicht mit dem Projekt bereitgestellt.
 
-- Visio selbst liest das VSD und schreibt VSDX. Das umgeht den verlustbehafteten
-  LibreOffice-ODG-Zwischenschritt und den vereinfachenden eigenen ODG-zu-VSDX-
-  Writer. Native Visio-Master, ShapeSheet-Eigenschaften, Textanker,
-  Zeichenformatierung und Connector-Verbindungen haben damit die beste Chance,
-  erhalten zu bleiben.
-- Für bearbeitbare Visio-Zeichnungen ist ein deutlich höherer Treuegrad als
-  mit dem aktuellen LibreOffice-Pfad realistisch. Ein Prozentwert oder eine
-  Garantie ist ohne denselben repräsentativen VSD-Korpus, Visio-Öffnung und
-  visuellen/strukturellen Vergleich nicht belegt.
-- LibreOffice bleibt der plattformübergreifende Standardweg. Ein Visio-
-  Provider wäre optional und nur verfügbar, wenn die lokale Windows-
-  Installation erkannt wird; es gäbe keine feste Aspose-Abhängigkeit.
-
-### Risiken und Einschränkungen
-
-- COM ist Windows-only, versions-/installationsabhängig und benötigt eine
-  aktivierte lokale Visio-Desktoplizenz. Ein Web-only Visio-Zugang genügt
-  nicht; Visio wird nicht mit der Anwendung gebündelt.
-- Visio-Automatisierung muss in einem STA-Kontext serialisiert werden. Der
-  vorhandene Batch-Runner arbeitet parallel; ein COM-Provider müsste diese
-  Aufrufe intern einzeln auf einem eigenen STA-Thread abwickeln und COM-
-  Objekte/Prozesse zuverlässig freigeben. Dialoge, First-run/activation-
-  prompts, bereits geöffnete Dokumente und Prozessabstürze sind zusätzliche
-  Betriebsrisiken.
-- Office-COM-Automatisierung ist keine geeignete unbeaufsichtigte
-  Server-/Dienstlösung. Dieser Provider wäre auf eine interaktive lokale
-  Desktopnutzung begrenzt.
-- Das Öffnen und erneute Speichern kann auch mit Visio Inhalte verändern,
-  die inkompatibel, defekt, geschützt oder versionsspezifisch sind. Die
-  Originaldatei darf nie überschrieben werden; Visio-Öffnung, Paketvalidität
-  und Vorher-/Nachher-Qualität müssen separat getestet werden.
-- Die Visio-Lizenzbedingungen und Verteilung der COM-Integration sind vor
-  Veröffentlichung zu prüfen. Die lokale Produktlizenz ist nicht Teil des
-  Projekts.
-
-**Empfehlung:** Erst einen isolierten Windows-Prototyp mit Visio 2016/2019,
-einem LTSC-Build und Plan 2 mit installierter Desktop-App gegen identische
-Testdateien prüfen. Danach den Provider opt-in registrieren und mit niedrigerer
-Standardpriorität als LibreOffice anbieten. Ohne Windows-Visio-Tests wird
-kein COM-Provider als verfügbar oder qualitätsgeprüft ausgewiesen.
-
-## Statusbericht
-
-1. **Warum sind die Texte im gezeigten Testfall verschoben?** Im belegbaren
-   Testmaterial wird mindestens ein konkreter Versatz dadurch begünstigt,
-   dass LibreOffice Textbox-Paddings ausgibt, die die alte Pipeline verworfen
-   hat. Die Ziel-ShapeSheet-Zellen für Textmargins blieben dadurch auf Visios
-   Vorgaben. Font-Substitution, Umbruch und beim Import verlorene Textanker/
-   Zeichenpositionen sind weitere plausible Ursachen. Die tatsächliche
-   Anwenderdatei liegt hier nicht als Fixture vor; eine vollständige
-   Einzelfalldiagnose ist daher nicht bewiesen.
-2. **Kann der aktuelle LibreOffice-Weg verbessert werden?** Ja. Die vier
-   aus ODG lesbaren Seitenabstände werden jetzt übertragen und mit Reader-
-   sowie Writer-Regressionstests belegt. Darüber hinaus lassen sich nur
-   tatsächlich im ODG vorhandene Eigenschaften abbilden; verlustene
-   ShapeSheet-Informationen oder individuelle Zeichenmetriken kann der
-   aktuelle Weg nicht rekonstruieren.
-3. **Wie groß wäre der erwartete Qualitätsgewinn durch einen
-   Microsoft-Visio-Provider?** Voraussichtlich der größte erreichbare Gewinn
-   gegenüber dem LibreOffice-Weg, weil der native Visio-Import und -Export
-   den ODG-Verlustschritt umgehen. Quantitative oder pixelgenaue Aussagen
-   sind ohne identische, in Visio geprüfte Testdateien nicht belastbar.
-4. **Welche Lösung bietet derzeit den höchsten realistischen Treuegrad?**
-   Eine lokale Desktopversion von Microsoft Visio, die VSD direkt öffnet und
-   als VSDX speichert, ist die realistisch treueste verfügbare Lösung. Für
-   das Projekt ist dieser Weg noch nicht implementiert oder getestet. Der
-   derzeit implementierte portable Standard bleibt LibreOffice mit den
-   ausdrücklich dokumentierten Verlusten.
+Der Visio-Pfad kann den LibreOffice-ODG-Zwischenschritt umgehen. Daraus folgt
+weder verlustfreie Konvertierung noch pixelgenaue oder funktionale Gleichheit:
+Jede Dateiausgabe muss anhand des freigegebenen Referenzkorpus fachlich
+abgenommen werden.
 
 ## Technische Quellen
 

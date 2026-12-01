@@ -15,6 +15,9 @@ status: "draft"
 - .NET 8 SDK (das Projektziel ist aktuell `net8.0`).
 - Für LibreOffice-Integrationstests muss `soffice` installiert und über `PATH`
   auffindbar sein. Ohne LibreOffice werden diese Tests übersprungen.
+- Der Microsoft-Visio-Provider benötigt Windows, Visio Desktop und PowerShell
+  5.1. Der echte Visio-End-to-End-Test ist aus Sicherheitsgründen opt-in;
+  Einzelheiten und Grenzen stehen in [VISIO_PROVIDER.md](VISIO_PROVIDER.md).
 - Die Testfixtures unter `tests/Vsd2Vsdx.Tests/Data/` müssen im Checkout
   vorhanden sein. Ihre Herkunft und Lizenz stehen in der dortigen README.
 
@@ -34,6 +37,25 @@ dotnet publish src/Vsd2Vsdx.Gui/Vsd2Vsdx.Gui.csproj \
   -p:IncludeNativeLibrariesForSelfExtract=true \
   --output publish/gui-linux-x64
 ```
+
+Den realen Visio-Test auf einer aktivierten Administratorinstallation
+explizit einschalten:
+
+```powershell
+$env:VSD2VSDX_RUN_VISIO_E2E = "1"
+$env:VSD2VSDX_VISIO_TEST_DIR = "C:\Users\Administrator\Downloads\VisioTest"
+dotnet test tests\Vsd2Vsdx.Tests\Vsd2Vsdx.Tests.csproj `
+  --configuration Release `
+  --filter "FullyQualifiedName~VisioProviderEndToEndTests"
+```
+
+Der Lauf nimmt die `.vsd`-Dateien im angegebenen Verzeichnis sowie die
+vorhandenen Testfixtures. Ohne `VSD2VSDX_VISIO_TEST_DIR` werden nur die
+Fixtures verwendet. `VSD2VSDX_VISIO_TEST_SOURCE` kann alternativ eine einzelne VSD-Datei angeben
+und ueberschreibt dann die Fixture-Auswahl. Der Test protokolliert
+Strukturzaehler und Laufzeit, vergleicht den Quellhash und prueft, dass nach
+jedem Konvertierungs- und Timeout-Lauf keine zusaetzliche Visio-Instanz
+zurueckbleibt.
 
 Für Windows x64, Windows ARM64 und Linux ARM64 den Runtime Identifier
 (`--runtime`) auf `win-x64`, `win-arm64` beziehungsweise `linux-arm64` setzen.

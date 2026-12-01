@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Vsd2Vsdx.Core\Vsd2Vsdx.Core.csproj" />
     <ProjectReference Include="..\Vsd2Vsdx.Providers.LibreOffice\Vsd2Vsdx.Providers.LibreOffice.csproj" />
+    <ProjectReference Include="..\Vsd2Vsdx.Providers.Visio\Vsd2Vsdx.Providers.Visio.csproj" />
   </ItemGroup>
 
   <ItemGroup>
