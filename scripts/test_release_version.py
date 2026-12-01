@@ -24,15 +24,24 @@ class ReleaseVersionTests(unittest.TestCase):
         ]
         self.assertEqual(
             calculate_version("push", "refs/heads/main", "7", self.now, tags),
-            ("2026.11.6-nightly.20261127.1853.t7", "nightly"),
+            ("2026.11.6-nightly.20261127.h1853.t7", "nightly"),
         )
 
     def test_main_starts_at_patch_one_without_a_stable_tag_this_month(self):
         tags = ["v2026.10.8", "v2026.11.2-nightly.20261120.1000.t3"]
         self.assertEqual(
             calculate_version("push", "refs/heads/main", "8", self.now, tags),
-            ("2026.11.1-nightly.20261127.1853.t8", "nightly"),
+            ("2026.11.1-nightly.20261127.h1853.t8", "nightly"),
         )
+
+    def test_nightly_time_with_leading_zero_is_a_valid_prerelease_identifier(self):
+        for hour, minute, expected in [(0, 0, "h0000"), (2, 16, "h0216"), (9, 59, "h0959")]:
+            with self.subTest(hour=hour, minute=minute):
+                now = self.now.replace(hour=hour, minute=minute)
+                self.assertEqual(
+                    calculate_version("push", "refs/heads/main", "4", now, []),
+                    (f"2026.11.1-nightly.20261127.{expected}.t4", "nightly"),
+                )
 
     def test_invalid_or_non_release_refs_are_ci_versions(self):
         self.assertEqual(
