@@ -16,8 +16,10 @@ status: "draft"
 - Für LibreOffice-Integrationstests muss `soffice` installiert und über `PATH`
   auffindbar sein. Ohne LibreOffice werden diese Tests übersprungen.
 - Der Microsoft-Visio-Provider benötigt Windows, Visio Desktop und PowerShell
-  5.1. Der echte Visio-End-to-End-Test ist aus Sicherheitsgründen opt-in;
-  Einzelheiten und Grenzen stehen in [VISIO_PROVIDER.md](VISIO_PROVIDER.md).
+  5.1. Die Erkennung berücksichtigt 32- und 64-Bit-Registryansichten und
+  verwendet den passenden PowerShell-Worker. Der echte Visio-End-to-End-Test
+  ist aus Sicherheitsgründen opt-in; Einzelheiten und Grenzen stehen in
+  [VISIO_PROVIDER.md](VISIO_PROVIDER.md).
 - Die Testfixtures unter `tests/Vsd2Vsdx.Tests/Data/` müssen im Checkout
   vorhanden sein. Ihre Herkunft und Lizenz stehen in der dortigen README.
 

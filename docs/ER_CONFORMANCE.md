@@ -2,7 +2,7 @@
 title: "ER-Konformitätsprüfung und Projektaufnahmevorschlag"
 schema_version: "1.0"
 version: "0.2.0"
-last_updated: "2026-11-27T23:37:28Z"
+last_updated: "2026-12-01T16:13:02Z"
 tier: 2
 ai_usage: "selective"
 status: "draft"
@@ -168,3 +168,20 @@ Das entpackte Linux-x64-ZIP startete und konvertierte ein libvisio-Testfixture
 mit Warn-Exit-Code 5; die Quelldatei blieb byte-identisch. Der VSDX-Ausgabepfad
 war ZIP-lesbar. Diese lokale Stichprobe beweist weder Visio-Kompatibilität noch
 allgemeine Datenintegrität; Windows und ARM64 wurden nicht nativ ausgeführt.
+
+## Statusnachtrag (1. Dezember 2026)
+
+Die vorstehenden Angaben zu fehlendem Remote, ausstehendem Nightly-Publish und
+nicht vorhandenem KnowledgeBase-Eintrag beschreiben den Prüfstand vom
+27. November 2026 und sind nicht mehr der aktuelle Status. Inzwischen ist ein
+Nightly-Testpaket auf GitHub Releases verfügbar; ein Stable-Release ist nicht
+bestätigt. Der Arbeitsstand vom 1. Dezember ergänzt die projektbezogene
+KnowledgeBase mit Steckbrief, Architektur, Vision, Roadmap, Backlog und
+Entscheidungen sowie Einträgen in Projektübersicht, Portfolio und
+KI-Projektkatalog. Diese KnowledgeBase-Änderung ist privat und wurde für diese
+Sitzung freigegeben; dadurch entsteht keine Freigabe zur Veröffentlichung.
+
+Die Visio-Erkennung wurde um beide Registryansichten und den
+architekturpassenden PowerShell-Worker ergänzt. Automatisierte Tests prüfen
+Suchreihenfolge und Workerpfad; ein realer 32-Bit-Visio-End-to-End-Lauf bleibt
+offen.

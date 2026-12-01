@@ -18,6 +18,12 @@ fehlt Windows PowerShell 5.1, bleibt LibreOffice die automatische Auswahl.
 Ein Konvertierungsfehler in Visio loest keinen stillen erneuten Versuch mit
 LibreOffice aus; der Fehler wird fuer die Datei gemeldet.
 
+Die Erkennung liest die 64- und 32-Bit-Registryansicht und versucht zuerst
+die zur Anwendung passende Ansicht. Der Worker startet die PowerShell-
+Installation derselben Architektur wie die gefundene Visio-Registrierung.
+Damit wird auch 32-Bit-Visio erkannt; ein realer 32-Bit-COM-End-to-End-Lauf
+ist gesondert auf einer passenden Windows-Installation zu pruefen.
+
 Jede Visio-Konvertierung laeuft in einem separaten STA-PowerShell-Prozess.
 Das Worker-Skript ist in der Provider-Assembly eingebettet. Der Provider
 serialisiert seine Aufrufe, damit parallele Batch-Worker keine konkurrierenden

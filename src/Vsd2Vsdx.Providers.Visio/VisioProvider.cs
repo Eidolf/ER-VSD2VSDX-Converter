@@ -8,6 +8,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Security;
 using System.Xml;
+using Microsoft.Win32;
 using Vsd2Vsdx.Core.Conversion;
 
 namespace Vsd2Vsdx.Providers.Visio;
@@ -549,31 +550,43 @@ internal sealed class VisioInstallationLocator
 
         try
         {
-            if (Type.GetTypeFromProgID(ProgId, throwOnError: false) is null)
+            var windowsDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            var foundProgId = false;
+            var missingExecutable = false;
+            var missingPowerShell = false;
+            foreach (var is64BitView in GetRegistryViewOrder(Environment.Is64BitOperatingSystem, Environment.Is64BitProcess))
             {
-                detail = $"The {ProgId} COM class is not registered.";
-                return false;
+                var view = is64BitView ? RegistryView.Registry64 : RegistryView.Registry32;
+                var executable = FindVisioExecutable(view, out var registered);
+                foundProgId |= registered;
+                if (executable is null || !File.Exists(executable))
+                {
+                    missingExecutable |= registered;
+                    continue;
+                }
+
+                var powerShell = GetPowerShellPath(windowsDirectory, Environment.Is64BitOperatingSystem, is64BitView);
+                if (!File.Exists(powerShell))
+                {
+                    missingPowerShell = true;
+                    continue;
+                }
+
+                var version = FileVersionInfo.GetVersionInfo(executable).FileVersion ?? "unknown version";
+                installation = new VisioInstallation(executable, version, powerShell);
+                detail = $"Microsoft Visio {version} ({executable})";
+                return true;
             }
 
-            var executable = FindVisioExecutable();
-            if (executable is null || !File.Exists(executable))
-            {
+            if (missingPowerShell)
+                detail = "Windows PowerShell 5.1 matching the Visio installation architecture was not found; it is required to host the isolated Visio COM worker.";
+            else if (missingExecutable)
                 detail = "Visio COM is registered, but VISIO.EXE could not be located.";
-                return false;
-            }
-
-            var version = FileVersionInfo.GetVersionInfo(executable).FileVersion ?? "unknown version";
-            var powerShell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),
-                "WindowsPowerShell", "v1.0", "powershell.exe");
-            if (!File.Exists(powerShell))
-            {
-                detail = "Windows PowerShell 5.1 was not found; it is required to host the isolated Visio COM worker.";
-                return false;
-            }
-
-            installation = new VisioInstallation(executable, version, powerShell);
-            detail = $"Microsoft Visio {version} ({executable})";
-            return true;
+            else if (!foundProgId)
+                detail = $"The {ProgId} COM class is not registered.";
+            else
+                detail = "Visio COM is registered, but VISIO.EXE could not be located.";
+            return false;
         }
         catch (Exception ex) when (ex is COMException or UnauthorizedAccessException or IOException or ArgumentException or SecurityException)
         {
@@ -583,14 +596,20 @@ internal sealed class VisioInstallationLocator
     }
 
     [SupportedOSPlatform("windows")]
-    private static string? FindVisioExecutable()
+    private static string? FindVisioExecutable(RegistryView view, out bool registered)
     {
-        var clsid = Microsoft.Win32.Registry.ClassesRoot
-            .OpenSubKey(ProgId + "\\CLSID")?.GetValue(null) as string;
+        using var classesRoot = RegistryKey.OpenBaseKey(RegistryHive.ClassesRoot, view);
+        using var progIdKey = classesRoot.OpenSubKey(ProgId + "\\CLSID");
+        var clsid = progIdKey?.GetValue(null) as string;
         if (string.IsNullOrWhiteSpace(clsid))
+        {
+            registered = false;
             return null;
-        var localServer = Microsoft.Win32.Registry.ClassesRoot
-            .OpenSubKey("CLSID\\" + clsid + "\\LocalServer32")?.GetValue(null) as string;
+        }
+
+        registered = true;
+        using var localServerKey = classesRoot.OpenSubKey("CLSID\\" + clsid + "\\LocalServer32");
+        var localServer = localServerKey?.GetValue(null) as string;
         if (string.IsNullOrWhiteSpace(localServer))
             return null;
 
@@ -604,6 +623,21 @@ internal sealed class VisioInstallationLocator
 
         var exe = value.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
         return exe >= 0 ? value[..(exe + 4)].Trim('"') : value;
+    }
+
+    internal static bool[] GetRegistryViewOrder(bool is64BitOperatingSystem, bool is64BitProcess)
+        => is64BitOperatingSystem
+            ? is64BitProcess
+                ? [true, false]
+                : [false, true]
+            : [false];
+
+    internal static string GetPowerShellPath(string windowsDirectory, bool is64BitOperatingSystem, bool is64BitView)
+    {
+        var systemDirectory = is64BitOperatingSystem && !is64BitView
+            ? "SysWOW64"
+            : "System32";
+        return Path.Combine(windowsDirectory, systemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
     }
 
     internal sealed record VisioInstallation(string ExecutablePath, string Version, string PowerShellPath);

@@ -10,6 +10,36 @@ namespace Vsd2Vsdx.Tests;
 public sealed class VisioProviderTests
 {
     [Fact]
+    public void Searches_both_registry_views_with_the_current_process_view_first()
+    {
+        Assert.Equal(
+            [true, false],
+            VisioInstallationLocator.GetRegistryViewOrder(is64BitOperatingSystem: true, is64BitProcess: true));
+        Assert.Equal(
+            [false, true],
+            VisioInstallationLocator.GetRegistryViewOrder(is64BitOperatingSystem: true, is64BitProcess: false));
+        Assert.Equal(
+            [false],
+            VisioInstallationLocator.GetRegistryViewOrder(is64BitOperatingSystem: false, is64BitProcess: false));
+    }
+
+    [Fact]
+    public void Uses_PowerShell_matching_the_registered_Visio_architecture()
+    {
+        var windowsDirectory = Path.Combine("C:", "Windows");
+
+        Assert.Equal(
+            Path.Combine(windowsDirectory, "SysWOW64", "WindowsPowerShell", "v1.0", "powershell.exe"),
+            VisioInstallationLocator.GetPowerShellPath(windowsDirectory, true, is64BitView: false));
+        Assert.Equal(
+            Path.Combine(windowsDirectory, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+            VisioInstallationLocator.GetPowerShellPath(windowsDirectory, true, is64BitView: true));
+        Assert.Equal(
+            Path.Combine(windowsDirectory, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+            VisioInstallationLocator.GetPowerShellPath(windowsDirectory, false, is64BitView: false));
+    }
+
+    [Fact]
     public void Reports_COM_availability_and_wins_auto_provider_selection_when_available()
     {
         var provider = new VisioProvider(new FakeVisioWorker());
