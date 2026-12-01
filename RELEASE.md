@@ -36,7 +36,9 @@ freigabefähiges Beispiel.
   Stable-Releases.
 - Nightly verwendet den nächsten Stable-Kandidaten anhand der Stable-Tags im
   aktuellen UTC-Monat. Der UTC-Zeitstempel plus Actions-Laufnummer ist
-  eindeutig; Nightlies erhöhen oder verbrauchen keine Stable-Version.
+  eindeutig; Nightlies erhöhen oder verbrauchen keine Stable-Version. Das
+  Suffix hat die Form `nightly.YYYYMMDD.hHHMM.tLAUFNUMMER`; das `h` stellt
+  sicher, dass Uhrzeiten mit führender Null gültige Versionsbestandteile sind.
 - Projektcode, Dokumentation und Projektassets stehen unter MIT. Nightly-ZIPs
   enthalten Lizenztexte und Hinweise zu den mitgelieferten Komponenten; die
   frühere Lizenzdatei-Blockade für Nightlies ist aufgehoben.

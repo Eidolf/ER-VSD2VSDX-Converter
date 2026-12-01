@@ -24,7 +24,7 @@ def calculate_version(event, ref, run_number, now, tags):
                 patches.append(int(match.group(3)))
 
         candidate = max(patches, default=0) + 1
-        timestamp = now.strftime("%Y%m%d.%H%M")
+        timestamp = now.strftime("%Y%m%d.h%H%M")
         version = f"{year}.{month}.{candidate}-nightly.{timestamp}.t{run_number}"
         return version, "nightly"
 
