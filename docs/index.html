@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ER-VSD2VSDX-Converter | Visio VSD zu VSDX Konverter</title>
+    <meta name="description" content="Konvertiert ältere Microsoft Visio VSD-Zeichnungen zuverlässig nach VSDX per GUI oder CLI mit Visio- und LibreOffice-Provider.">
+    <meta property="og:title" content="ER-VSD2VSDX-Converter">
+    <meta property="og:description" content="GUI- & CLI-Konverter für ältere Visio-VSD-Zeichnungen nach VSDX unter Windows und Linux.">
+    <meta property="og:image" content="https://eidolf.github.io/ER-VSD2VSDX-Converter/assets/logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="assets/logo.png">
+</head>
+
+<body>
+    <div class="fixed-background"></div>
+
+    <nav class="navbar">
+        <div class="container nav-container">
+            <a href="#" class="logo">📐 ER-VSD2VSDX</a>
+            <div class="nav-links">
+                <a href="#features">Funktionen</a>
+                <a href="#tech">Nutzung</a>
+                <a href="https://github.com/Eidolf/ER-VSD2VSDX-Converter" target="_blank" rel="noopener noreferrer" class="github-btn">GitHub</a>
+            </div>
+        </div>
+    </nav>
+
+    <header class="hero">
+        <div class="container hero-container">
+            <div class="hero-content">
+                <div class="badge">C# / .NET • GUI & CLI</div>
+                <h1>Visio VSD zu <span class="text-gradient">VSDX konvertieren</span></h1>
+                <p>Konvertiert ältere Visio-<code>.vsd</code>-Zeichnungen als Einzeldatei oder rekursiv im Ordner nach <code>.vsdx</code>. Nutzt unter Windows lokal installiertes Visio oder alternativ LibreOffice.</p>
+                <div class="hero-btns">
+                    <a href="https://github.com/Eidolf/ER-VSD2VSDX-Converter/releases" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Releases ansehen</a>
+                    <a href="https://github.com/Eidolf/ER-VSD2VSDX-Converter" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">GitHub Repo</a>
+                </div>
+            </div>
+            <div class="hero-image">
+                <div class="hero-logo-card">
+                    <img src="assets/logo.png" alt="ER-VSD2VSDX-Converter Logo">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <section id="features" class="section">
+        <div class="container">
+            <div class="section-header">
+                <h2>Haupt<span class="text-gradient">funktionen</span></h2>
+                <p>Für strukturierte Migrationen älterer Visio-Bestände.</p>
+            </div>
+            <div class="features-grid">
+                <div class="glass-card">
+                    <div class="card-icon">🖥️</div>
+                    <h3>GUI & CLI</h3>
+                    <p>Desktop-Oberfläche und Kommandozeile für Einzeldateien sowie rekursive Ordnerkonvertierungen.</p>
+                </div>
+                <div class="glass-card">
+                    <div class="card-icon">🔄</div>
+                    <h3>Dual-Provider-Architektur</h3>
+                    <p>Automatische Auswahl zwischen lokalem Microsoft Visio (Windows) und LibreOffice (Windows & Linux).</p>
+                </div>
+                <div class="glass-card">
+                    <div class="card-icon">🛡️</div>
+                    <h3>Quelldateischutz</h3>
+                    <p>Vorhandene Zieldateien werden in GUI-Ordnerläufen übersprungen; detaillierte Ergebnisberichte inklusive Warnungen.</p>
+                </div>
+                <div class="glass-card">
+                    <div class="card-icon">📦</div>
+                    <h3>Self-Contained Pakete</h3>
+                    <p>Bereitgestellt als eigenständige Nightly-ZIP-Pakete für Windows und Linux über GitHub Releases.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="tech" class="section">
+        <div class="container">
+            <div class="section-header">
+                <h2>Tech Stack & <span class="text-gradient">CLI-Nutzung</span></h2>
+            </div>
+            <div class="tech-tags">
+                <span class="tech-tag">C# / .NET</span>
+                <span class="tech-tag">Visio COM Worker</span>
+                <span class="tech-tag">LibreOffice Provider</span>
+                <span class="tech-tag">Windows & Linux</span>
+            </div>
+            <div class="code-block">
+                <pre>vsd2vsdx --help
+vsd2vsdx convert drawing.vsd --output converted</pre>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <p>Teil des <a href="https://eidolf.github.io/">Eidolf Projekt-Portfolios</a> • <a href="https://github.com/Eidolf/ER-VSD2VSDX-Converter" target="_blank" rel="noopener noreferrer">GitHub Repository</a></p>
+        </div>
+    </footer>
+</body>
+
+</html>
